@@ -20,7 +20,7 @@ export default withAuth(
 
         // Handle nexadatagh.com → store.nexadatagh.com redirect (only for non-store routes)
 if (domain === "www.nexadatagh.com" && !pathname.startsWith("/store")) {
-    return NextResponse.redirect(new URL("https://www.nexadatagh.com/lost" + pathname, req.url));
+    return NextResponse.redirect(new URL("https://www.nexadatagh.com/lost", req.url));
 }
 
         
