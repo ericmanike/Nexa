@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useDashboard } from "../../DashboardContext";
-import { Loader2, ArrowLeft, Save, Globe, MessageCircle, FileText } from "lucide-react";
+import { Loader2, ArrowLeft, Save, Globe, MessageCircle, FileText, Copy, Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
@@ -15,6 +15,7 @@ export default function StoreSettingsPage() {
   const [storeDescription, setStoreDescription] = useState("");
   const [whatsappSupport, setWhatsappSupport] = useState("");
   const [updatingStore, setUpdatingStore] = useState(false);
+  const [copiedSlug, setCopiedSlug] = useState(false);
 
   useEffect(() => {
     if (data && data.agentStore) {
@@ -23,6 +24,17 @@ export default function StoreSettingsPage() {
       setWhatsappSupport(data.agentStore.whatsappSupport || "");
     }
   }, [data]);
+
+  const handleCopyLink = () => {
+    const slug = data?.agentStore?.slug || "mystore";
+    const fullUrl = `https://nexadatagh.com/store/${slug}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(fullUrl);
+      setCopiedSlug(true);
+      toast.success("Store URL copied to clipboard!");
+      setTimeout(() => setCopiedSlug(false), 2000);
+    }
+  };
 
   if (!data) return null;
 
@@ -147,11 +159,31 @@ export default function StoreSettingsPage() {
             <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest pl-1">
               Store URL / Link Slug
             </label>
-            <div className="flex bg-slate-50 border border-slate-200 rounded-xl overflow-hidden px-3.5 py-3 text-xs text-slate-500 font-mono select-all"> 
-              <span>nexadatagh.com/store/</span>
-              <span className="font-bold text-slate-800">
-                {agentStore?.slug || "mystore"}
-              </span>
+            <div className="flex items-center bg-slate-50 border border-slate-200 rounded-xl overflow-hidden p-1.5 pl-3.5 text-xs text-slate-500 font-mono"> 
+              <div className="flex-1 truncate select-all">
+                <span>nexadatagh.com/store/</span>
+                <span className="font-bold text-slate-800">
+                  {agentStore?.slug || "mystore"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#feb400] hover:bg-[#e6a200] text-slate-900 rounded-lg text-xs font-bold transition-all shadow-sm active:scale-[0.98] shrink-0 cursor-pointer ml-2"
+                title="Copy Store URL"
+              >
+                {copiedSlug ? (
+                  <>
+                    <Check size={13} className="text-slate-900" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy size={13} />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
             </div>
             <p className="text-[10px] text-slate-400 font-semibold pl-1">
               Your storefront is hosted at this address. You can share this link with your customers to get orders.

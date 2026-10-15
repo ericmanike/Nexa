@@ -21,6 +21,8 @@ import {
   AlertTriangle,
   RefreshCw,
   ShieldCheck,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/utils";
@@ -477,9 +479,17 @@ export default function AdminStoresPage() {
                       <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 border border-slate-200 shrink-0">
                         <Store size={16} />
                       </div>
-                      <div className="min-w-0 max-w-[180px]">
+                      <div className="min-w-0 max-w-[220px]">
                         <p className="font-bold text-zinc-900 text-xs truncate" title={store.storeName}>{store.storeName}</p>
-                        <p className="text-[11px] text-slate-500 font-mono truncate">/{store.slug}</p>
+                        <a
+                          href={`https://nexadatagh.com/store/${store.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] text-slate-500 hover:text-blue-600 font-mono truncate block transition-colors"
+                          title={`https://nexadatagh.com/store/${store.slug}`}
+                        >
+                          nexadatagh.com/store/{store.slug}
+                        </a>
                       </div>
                     </div>
                   </td>
@@ -548,11 +558,24 @@ export default function AdminStoresPage() {
                         href={`https://nexadatagh.com/store/${store.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 text-zinc-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                        className="p-1.5 text-zinc-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
                         title="Open Public Storefront"
                       >
                         <ExternalLink size={14} />
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(`https://nexadatagh.com/store/${store.slug}`);
+                            toast.success("Store link copied!");
+                          }
+                        }}
+                        className="p-1.5 text-zinc-600 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                        title="Copy Store URL"
+                      >
+                        <Copy size={14} />
+                      </button>
                       <button
                         onClick={() => handleOpenDeleteModal(store)}
                         className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
@@ -590,7 +613,15 @@ export default function AdminStoresPage() {
                   </div>
                   <div className="min-w-0 max-w-[180px] sm:max-w-[240px]">
                     <p className="font-bold text-zinc-900 text-sm truncate" title={store.storeName}>{store.storeName}</p>
-                    <p className="text-xs text-slate-600 font-mono truncate">/{store.slug}</p>
+                    <a
+                      href={`https://nexadatagh.com/store/${store.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-slate-600 hover:text-blue-600 font-mono truncate block transition-colors"
+                      title={`https://nexadatagh.com/store/${store.slug}`}
+                    >
+                      nexadatagh.com/store/{store.slug}
+                    </a>
                     <p className="text-xs text-zinc-500 mt-0.5 truncate">{store.user?.name || "Unknown Owner"}</p>
                   </div>
                 </div>
@@ -642,11 +673,24 @@ export default function AdminStoresPage() {
                     href={`https://nexadatagh.com/store/${store.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-1.5 text-slate-700 hover:bg-zinc-100 rounded-lg border border-zinc-200"
+                    className="p-1.5 text-slate-700 hover:bg-zinc-100 rounded-lg border border-zinc-200 cursor-pointer"
                     title="Open Public Storefront"
                   >
                     <ExternalLink size={14} />
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (navigator.clipboard) {
+                        navigator.clipboard.writeText(`https://nexadatagh.com/store/${store.slug}`);
+                        toast.success("Store link copied!");
+                      }
+                    }}
+                    className="p-1.5 text-slate-700 hover:bg-zinc-100 rounded-lg border border-zinc-200 cursor-pointer"
+                    title="Copy Store URL"
+                  >
+                    <Copy size={14} />
+                  </button>
                   <button
                     onClick={() => handleOpenDeleteModal(store)}
                     className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200"
@@ -715,7 +759,23 @@ export default function AdminStoresPage() {
                         </span>
                       </div>
                       <p className="font-extrabold text-zinc-900 text-base truncate" title={selectedStoreData.store.storeName}>{selectedStoreData.store.storeName}</p>
-                      <p className="text-xs text-slate-600 font-mono">Link: nexadatagh.com/store/{selectedStoreData.store.slug}</p>
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        <p className="text-xs text-slate-600 font-mono truncate">Link: nexadatagh.com/store/{selectedStoreData.store.slug}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (navigator.clipboard) {
+                              navigator.clipboard.writeText(`https://nexadatagh.com/store/${selectedStoreData.store.slug}`);
+                              toast.success("Store link copied!");
+                            }
+                          }}
+                          className="flex items-center gap-1 px-2 py-1 bg-zinc-200/70 hover:bg-zinc-200 text-zinc-700 rounded text-[11px] font-semibold transition-colors shrink-0 cursor-pointer"
+                          title="Copy Store Link"
+                        >
+                          <Copy size={12} />
+                          <span>Copy</span>
+                        </button>
+                      </div>
                       {selectedStoreData.store.description && (
                         <p className="text-xs text-zinc-600 italic bg-white p-2 rounded-lg border border-zinc-100 mt-2">
                           "{selectedStoreData.store.description}"
@@ -935,6 +995,19 @@ export default function AdminStoresPage() {
                     onChange={(e) => setEditForm({ ...editForm, slug: e.target.value })}
                     className="w-full bg-transparent border-none text-zinc-900 font-mono text-sm focus:outline-none ml-1"
                   />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (navigator.clipboard && editForm.slug) {
+                        navigator.clipboard.writeText(`https://nexadatagh.com/store/${editForm.slug}`);
+                        toast.success("Store link copied!");
+                      }
+                    }}
+                    className="p-1 hover:bg-zinc-200 text-zinc-600 rounded transition-colors shrink-0 ml-1 cursor-pointer"
+                    title="Copy Store Link"
+                  >
+                    <Copy size={14} />
+                  </button>
                 </div>
               </div>
 
