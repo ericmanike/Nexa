@@ -12,6 +12,17 @@ export default withAuth(
         const domain = req.nextUrl.hostname;
         
         console.log('hostname  ',domain)
+
+        const storeSlug = pathname.split("/");
+
+        console.log('store Slug  ',storeSlug)
+
+
+        // Handle nexadatagh.com → store.nexadatagh.com redirect (only for non-store routes)
+if (domain === "www.nexadatagh.com" && !pathname.startsWith("/store")) {
+    return NextResponse.redirect(new URL("https://www.nexadatagh.com/lost" + pathname, req.url));
+}
+
         
 
         

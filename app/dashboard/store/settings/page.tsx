@@ -147,8 +147,8 @@ export default function StoreSettingsPage() {
             <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest pl-1">
               Store URL / Link Slug
             </label>
-            <div className="flex bg-slate-50 border border-slate-200 rounded-xl overflow-hidden px-3.5 py-3 text-xs text-slate-500 font-mono select-none">
-              <span>nexabundlesgh.com/store/</span>
+            <div className="flex bg-slate-50 border border-slate-200 rounded-xl overflow-hidden px-3.5 py-3 text-xs text-slate-500 font-mono select-all"> 
+              <span>nexadatagh.com/store/</span>
               <span className="font-bold text-slate-800">
                 {agentStore?.slug || "mystore"}
               </span>
