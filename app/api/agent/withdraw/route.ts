@@ -24,9 +24,9 @@ export async function POST(req: Request) {
 
     await dbConnect();
 
-    if (valAmount < 50){ 
+    if (valAmount < 10) { 
       return NextResponse.json(
-        { error: "Withdrawal amount must be at least GH₵ 50" },
+        { error: "Withdrawal amount must be at least GH₵ 10.00" },
         { status: 400 }
       );
     }

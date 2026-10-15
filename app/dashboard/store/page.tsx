@@ -96,7 +96,7 @@ export default function StorePage() {
             <button
               type="button"
               onClick={() => setIsWithdrawOpen(true)}
-              disabled={(Number(agentStore?.totalProfit) || 0) < 1}
+              disabled={(Number(agentStore?.totalProfit) || 0) < 10}
               className="mt-3 w-full max-w-[150px] py-1.5 bg-[#feb400] hover:bg-[#e6a200] disabled:opacity-50 text-slate-900 font-bold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-sm active:scale-[0.99] cursor-pointer"
             >
               Withdraw
