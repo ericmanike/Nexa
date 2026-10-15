@@ -18,34 +18,37 @@ export default withAuth(
         console.log('store Slug  ',storeSlug)
 
 
-        // Handle nexadatagh.com → store.nexadatagh.com redirect (only for non-store routes)
-if (domain === "www.nexadatagh.com" && !pathname.startsWith("/store")) {
-    return NextResponse.redirect(new URL("https://www.nexadatagh.com/lost", req.url));
-}
+        // Handle nexadatagh.com (only allow /store and /lost, preventing infinite redirect loop)
+        const isNexaDataGh = domain === "www.nexadatagh.com" || domain === "nexadatagh.com";
+        if (isNexaDataGh && !pathname.startsWith("/store") && !pathname.startsWith("/lost")) {
+            return NextResponse.redirect(new URL("/lost", req.url));
+        }
 
-        
+        // 1. Protect Admin Routes: Redirect non-admins to dashboard
+        if (pathname.startsWith("/dashboard/admin") && role !== "admin") {
+            return NextResponse.redirect(new URL("/dashboard", req.url));
+        }
 
-        
-       
-
-// 1. Protect Admin Routes: Redirect non-admins to dashboard
-
-if (pathname.startsWith("/dashboard/admin") && role !== "admin") {
-    return NextResponse.redirect(new URL("/dashboard", req.url));
-}
-
-// 2. Protect All Dashboard Routes: Redirect unauthenticated users to sign-in
-if (pathname.startsWith("/dashboard") && !token) {
-    return NextResponse.redirect(new URL("/auth/signIn", req.url));
-}
-
-
+        // 2. Protect All Dashboard Routes: Redirect unauthenticated users to sign-in
+        if (pathname.startsWith("/dashboard") && !token) {
+            return NextResponse.redirect(new URL("/auth/signIn", req.url));
+        }
 
         return NextResponse.next();
     },
     {
         callbacks: {
-            authorized: ({ token }) => !!token,
+            authorized: ({ token, req }) => {
+                const pathname = req.nextUrl.pathname;
+                
+                // Only require authentication for dashboard routes
+                if (pathname.startsWith("/dashboard")) {
+                    return !!token;
+                }
+
+                // Public routes (storefronts, lost, etc.) do not require login
+                return true;
+            },
         },
         pages: {
             signIn: "/auth/signIn",
