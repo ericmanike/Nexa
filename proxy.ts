@@ -9,6 +9,12 @@ export default withAuth(
         // console.log(token)
         // console.log(role)
         const pathname = req.nextUrl.pathname;
+        const domain = req.nextUrl.hostname;
+        
+        console.log('hostname  ',domain)
+        
+
+        
        
 
 // 1. Protect Admin Routes: Redirect non-admins to dashboard

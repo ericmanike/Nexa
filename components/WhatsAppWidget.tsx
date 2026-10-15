@@ -28,8 +28,8 @@ export default function WhatsAppWidget() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // Hide on specific administrative routes
-    const hiddenRoutes = ["/dashboard/admin", "/store"];
+    // Hide on specific administrative and lost routes
+    const hiddenRoutes = ["/dashboard/admin", "/store", "/lost"];
     const isHiddenRoute = hiddenRoutes.some(route => pathname?.startsWith(route));
 
     if (isHiddenRoute || !isVisible) return null;
