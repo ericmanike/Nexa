@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
-  Search, CheckCircle2, XCircle,  ShoppingBag, Trash2, Copy, RefreshCw,
-  CreditCard, Users, ShieldCheck, Tag, Save
+  Search, CheckCircle2, XCircle, ShoppingBag, Trash2, Copy, RefreshCw,
+  CreditCard, Users, ShieldCheck, Tag, Save, Filter, Download, Calendar,
+  ArrowUpDown, X, ChevronLeft, ChevronRight, SlidersHorizontal, Check,
+  RotateCcw
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/utils";
@@ -12,11 +14,21 @@ import { usePathname } from "next/navigation";
 import { toast } from "react-toastify";
 import Loader from "../../loading";
 
+const STATUS_OPTIONS = [
+  { value: "all", label: "All Orders" },
+  { value: "pending", label: "Pending" },
+  { value: "processing", label: "Processing" },
+  { value: "delivered", label: "Delivered" },
+  { value: "failed", label: "Failed" },
+  { value: "placed", label: "Placed" },
+  { value: "reversed", label: "Reversed" },
+  { value: "refunded", label: "Refunded" },
+];
+
 export default function AdminOrdersPage() {
   const pathname = usePathname();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [orderSearchQuery, setOrderSearchQuery] = useState("");
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [stats, setStats] = useState({ users: 0, orders: 0, sales: 0 });
   const [dakaziStats, setDakaziStats] = useState({
@@ -33,6 +45,17 @@ export default function AdminOrdersPage() {
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [bundles, setBundles] = useState<any[]>([]);
   const [newOrder, setNewOrder] = useState({ network: "MTN", bundleName: "", phoneNumber: "" });
+
+  // Filter & Search states
+  const [orderSearchQuery, setOrderSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [networkFilter, setNetworkFilter] = useState("all");
+  const [datePreset, setDatePreset] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   useEffect(() => {
     const fetchEverything = async () => {
@@ -230,21 +253,215 @@ export default function AdminOrdersPage() {
     }
   };
 
-  const filteredOrders = orders.filter((order) =>
-    (order.transaction_id?.toLowerCase() || "").includes(orderSearchQuery.toLowerCase()) ||
-    (order.user?.name?.toLowerCase() || "").includes(orderSearchQuery.toLowerCase()) ||
-    (order.phoneNumber?.toLowerCase() || "").includes(orderSearchQuery.toLowerCase()) ||
-    (order.network?.toLowerCase() || "").includes(orderSearchQuery.toLowerCase()) ||
-    (order.bundleName?.toLowerCase() || "").includes(orderSearchQuery.toLowerCase()) ||
-    (order.status?.toLowerCase() || "").includes(orderSearchQuery.toLowerCase())
-  );
+  // Status counts across all orders
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: orders.length,
+      pending: 0,
+      processing: 0,
+      delivered: 0,
+      failed: 0,
+      placed: 0,
+      reversed: 0,
+      refunded: 0,
+    };
+    for (const o of orders) {
+      const s = (o.status || "").toLowerCase();
+      if (counts[s] !== undefined) {
+        counts[s]++;
+      } else {
+        counts[s] = (counts[s] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [orders]);
+
+  // Network counts across all orders
+  const networkCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: orders.length,
+      MTN: 0,
+      Telecel: 0,
+      AT: 0,
+    };
+    for (const o of orders) {
+      const net = (o.network || "").toLowerCase();
+      if (net.includes("mtn")) counts.MTN++;
+      else if (net.includes("telecel") || net.includes("voda")) counts.Telecel++;
+      else if (net.includes("at") || net.includes("airtel")) counts.AT++;
+    }
+    return counts;
+  }, [orders]);
+
+  // Filtered orders
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      // Search text query
+      if (orderSearchQuery.trim()) {
+        const q = orderSearchQuery.toLowerCase().trim();
+        const matches =
+          (order.transaction_id?.toLowerCase() || "").includes(q) ||
+          (order.user?.name?.toLowerCase() || "").includes(q) ||
+          (order.user?.email?.toLowerCase() || "").includes(q) ||
+          (order.phoneNumber?.toLowerCase() || "").includes(q) ||
+          (order.network?.toLowerCase() || "").includes(q) ||
+          (order.bundleName?.toLowerCase() || "").includes(q) ||
+          (order.status?.toLowerCase() || "").includes(q);
+        if (!matches) return false;
+      }
+
+      // Status filter
+      if (statusFilter !== "all") {
+        if ((order.status || "").toLowerCase() !== statusFilter.toLowerCase()) {
+          return false;
+        }
+      }
+
+      // Network filter
+      if (networkFilter !== "all") {
+        const net = (order.network || "").toLowerCase();
+        if (networkFilter === "MTN" && !net.includes("mtn")) return false;
+        if (networkFilter === "Telecel" && !net.includes("telecel") && !net.includes("voda")) return false;
+        if (networkFilter === "AT" && !net.includes("at") && !net.includes("airtel")) return false;
+      }
+
+
+      // Date preset filter
+      if (datePreset !== "all") {
+        if (!order.createdAt) return false;
+        const d = new Date(order.createdAt);
+        if (isNaN(d.getTime())) return false;
+
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+        if (datePreset === "today") {
+          if (d < startOfToday) return false;
+        } else if (datePreset === "yesterday") {
+          const startOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+          if (d < startOfYesterday || d >= startOfToday) return false;
+        } else if (datePreset === "week") {
+          const weekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+          if (d < weekAgo) return false;
+        } else if (datePreset === "month") {
+          const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+          if (d < startOfMonth) return false;
+        } else if (datePreset === "custom") {
+          if (startDate) {
+            const start = new Date(startDate);
+            start.setHours(0, 0, 0, 0);
+            if (d < start) return false;
+          }
+          if (endDate) {
+            const end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+            if (d > end) return false;
+          }
+        }
+      }
+
+      return true;
+    });
+  }, [orders, orderSearchQuery, statusFilter, networkFilter, datePreset, startDate, endDate]);
+
+  // Sort filtered orders
+  const sortedOrders = useMemo(() => {
+    return [...filteredOrders].sort((a, b) => {
+      if (sortBy === "newest") {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      if (sortBy === "oldest") {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      if (sortBy === "price_desc") {
+        return (Number(b.price) || 0) - (Number(a.price) || 0);
+      }
+      if (sortBy === "price_asc") {
+        return (Number(a.price) || 0) - (Number(b.price) || 0);
+      }
+      return 0;
+    });
+  }, [filteredOrders, sortBy]);
+
+
+  // Active filters count
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (orderSearchQuery.trim()) count++;
+    if (statusFilter !== "all") count++;
+    if (networkFilter !== "all") count++;
+    if (datePreset !== "all") count++;
+    if (sortBy !== "newest") count++;
+    return count;
+  }, [orderSearchQuery, statusFilter, networkFilter, datePreset, sortBy]);
+
+  // Reset all filters
+  const resetAllFilters = () => {
+    setOrderSearchQuery("");
+    setStatusFilter("all");
+    setNetworkFilter("all");
+    setDatePreset("all");
+    setStartDate("");
+    setEndDate("");
+    setSortBy("newest");
+    setCurrentPage(1);
+  };
+
+  // Pagination calculation
+  const totalPages = pageSize === -1 ? 1 : Math.max(1, Math.ceil(sortedOrders.length / pageSize));
+  const paginatedOrders = useMemo(() => {
+    if (pageSize === -1) return sortedOrders;
+    const start = (currentPage - 1) * pageSize;
+    return sortedOrders.slice(start, start + pageSize);
+  }, [sortedOrders, currentPage, pageSize]);
+
+  // Export filtered orders as CSV
+  const handleExportCSV = () => {
+    if (!sortedOrders.length) {
+      toast.info("No orders to export");
+      return;
+    }
+    const headers = [
+      "Order ID",
+      "User Name",
+      "User Email",
+      "Phone Number",
+      "Network",
+      "Bundle Name",
+      "Price (GHS)",
+      "Status",
+      "Payment Source",
+      "Date",
+      "Time",
+    ];
+
+    const rows = sortedOrders.map((o) => [
+      `"${o.transaction_id || ""}"`,
+      `"${(o.user?.name || "Unknown").replace(/"/g, '""')}"`,
+      `"${(o.user?.email || "").replace(/"/g, '""')}"`,
+      `"${o.phoneNumber || ""}"`,
+      `"${o.network || ""}"`,
+      `"${(o.bundleName || "").replace(/"/g, '""')}"`,
+      o.price != null ? o.price : 0,
+      `"${o.status || ""}"`,
+      `"${o.transaction_id?.startsWith("paid_") ? "Direct / Gateway" : "Wallet / Manual"}"`,
+      `"${o.createdAt ? new Date(o.createdAt).toLocaleDateString() : ""}"`,
+      `"${o.createdAt ? new Date(o.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}"`,
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `orders-${statusFilter !== "all" ? statusFilter + "-" : ""}${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success(`Exported ${sortedOrders.length} orders to CSV`);
+  };
 
   if (loading) {
-    return (
-      <>
-    <Loader />  
-      </>
-    );
+    return <Loader />;
   }
 
   return (
@@ -272,7 +489,7 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 ">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="border-zinc-200 hover:border-green-400 transition-colors bg-white flex flex-col h-full py-3">
           <CardContent className="p-4 flex flex-col justify-between flex-1">
             <div className="flex items-center gap-2 mb-2">
@@ -340,8 +557,6 @@ export default function AdminOrdersPage() {
         </Card>
       </div>
 
-
-
       {/* API Providers */}
       <Card className="border-zinc-200 bg-white">
         <CardContent className="p-5">
@@ -356,7 +571,7 @@ export default function AdminOrdersPage() {
               { value: "agentportal", label: "Agent Portal" },
               { value: "toppily", label: "Toppily" },
               { value: "databundlehub", label: "Databundlehub" }
-            ].map((provider) => ( 
+            ].map((provider) => (
               <label
                 key={provider.value}
                 className={`inline-flex items-center gap-2 cursor-pointer px-4 py-2.5 rounded-lg border text-sm font-medium transition-all select-none
@@ -379,33 +594,276 @@ export default function AdminOrdersPage() {
         </CardContent>
       </Card>
 
-      <div className="pt-4">
-        <h2 className="text-lg font-bold text-zinc-900">Orders</h2>
-        <p className="text-sm text-zinc-500 mt-0.5">View and manage all customer orders</p>
+      {/* Orders Section */}
+      <div className="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-zinc-900">Customer Orders</h2>
+          <p className="text-sm text-zinc-500 mt-0.5">Filter, search, track, and manage all customer purchases</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-2 border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 px-3.5 py-2 rounded-lg text-xs md:text-sm font-medium transition-colors shadow-sm"
+            title="Download filtered orders as CSV"
+          >
+            <Download size={15} />
+            Export CSV
+          </button>
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg text-xs md:text-sm font-medium transition-colors shadow-sm flex items-center gap-1.5"
+          >
+            <span>+</span> Create Order
+          </button>
+        </div>
       </div>
 
-      <Card className="border-zinc-200 bg-white overflow-hidden">
-        <div className="p-4 md:p-6 border-b border-zinc-100 flex flex-col sm:flex-row justify-between sm:items-center gap-4 bg-white">
-          <div className="flex items-center gap-4">
-            <h3 className="text-base font-semibold text-zinc-900">
-              All Orders <span className="text-zinc-400 font-normal text-sm">({filteredOrders.length})</span>
-            </h3>
-            <button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
-            >
-              + Create Order
-            </button>
+      {/* Main Filter & Table Card */}
+      <Card className="border-zinc-200 bg-white overflow-hidden shadow-sm">
+        <div className="p-4 md:p-6 border-b border-zinc-100 space-y-4 bg-white">
+          {/* Status Quick Pills Tabs */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Filter size={12} /> Status Filter
+              </span>
+              {activeFiltersCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 transition-colors"
+                >
+                  <RotateCcw size={12} /> Reset Filters ({activeFiltersCount})
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 no-scrollbar">
+              {STATUS_OPTIONS.map((opt) => {
+                const isSelected = statusFilter === opt.value;
+                const count = statusCounts[opt.value] || 0;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(opt.value);
+                      setCurrentPage(1);
+                    }}
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 select-none cursor-pointer
+                      ${isSelected
+                        ? "bg-zinc-900 text-white shadow-sm ring-2 ring-zinc-900/10"
+                        : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900"
+                      }`}
+                  >
+                    <span>{opt.label}</span>
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                        isSelected
+                          ? "bg-white/20 text-white"
+                          : "bg-zinc-200/80 text-zinc-700"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-            <input
-              type="text"
-              placeholder="Search orders..."
-              value={orderSearchQuery}
-              onChange={(e) => setOrderSearchQuery(e.target.value)}
-              className="bg-zinc-50 border border-zinc-200 rounded-lg pl-10 pr-4 py-2 text-sm text-zinc-900 focus:outline-none focus:border-slate-400 transition-colors w-full placeholder-zinc-400"
-            />
+
+          {/* Secondary Controls Bar: Search + Network + Date + Source + Sort */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
+            {/* Search Input */}
+            <div className="relative lg:col-span-2">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
+              <input
+                type="text"
+                placeholder="Search by ID, name, phone, bundle..."
+                value={orderSearchQuery}
+                onChange={(e) => {
+                  setOrderSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="bg-zinc-50 border border-zinc-200 rounded-lg pl-9 pr-8 py-2 text-xs sm:text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors w-full placeholder-zinc-400"
+              />
+              {orderSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderSearchQuery("");
+                    setCurrentPage(1);
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200 transition-colors"
+                  title="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {/* Network Selector */}
+            <div className="relative">
+              <select
+                value={networkFilter}
+                onChange={(e) => {
+                  setNetworkFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Filter by Network"
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-zinc-700 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer transition-colors"
+              >
+                <option value="all">All Networks ({orders.length})</option>
+                <option value="MTN">MTN ({networkCounts.MTN})</option>
+                <option value="Telecel">Telecel ({networkCounts.Telecel})</option>
+                <option value="AT">AT ({networkCounts.AT})</option>
+              </select>
+            </div>
+
+            {/* Date Preset Selector */}
+            <div className="relative">
+              <select
+                value={datePreset}
+                onChange={(e) => {
+                  setDatePreset(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Filter by Date"
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-zinc-700 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer transition-colors"
+              >
+                <option value="all">Date: All Time</option>
+                <option value="today">Date: Today</option>
+                <option value="yesterday">Date: Yesterday</option>
+                <option value="week">Date: Last 7 Days</option>
+                <option value="month">Date: This Month</option>
+                <option value="custom">Date: Custom Range...</option>
+              </select>
+            </div>
+
+            {/* Sort Order Selector */}
+            <div className="relative">
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value);
+                  setCurrentPage(1);
+                }}
+                aria-label="Sort orders"
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-zinc-700 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer transition-colors"
+              >
+                <option value="newest">Sort: Newest First</option>
+                <option value="oldest">Sort: Oldest First</option>
+                <option value="price_desc">Sort: Amount (High to Low)</option>
+                <option value="price_asc">Sort: Amount (Low to High)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Custom Date Range Picker inputs when custom is selected */}
+          {datePreset === "custom" && (
+            <div className="flex flex-wrap items-center gap-3 p-3 bg-zinc-50 rounded-lg border border-zinc-200 text-xs animate-in fade-in duration-200">
+              <div className="flex items-center gap-2">
+                <Calendar size={14} className="text-zinc-500" />
+                <span className="text-zinc-600 font-medium">From:</span>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="bg-white border border-zinc-200 rounded px-2.5 py-1 text-xs text-zinc-900 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-zinc-600 font-medium">To:</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="bg-white border border-zinc-200 rounded px-2.5 py-1 text-xs text-zinc-900 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              {(startDate || endDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDate("");
+                    setEndDate("");
+                    setCurrentPage(1);
+                  }}
+                  className="text-blue-600 hover:text-blue-800 text-xs font-semibold underline ml-2"
+                >
+                  Clear dates
+                </button>
+              )}
+            </div>
+          )}
+
+
+          {/* Active Filter Tags Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100 text-xs text-zinc-600">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-zinc-500">
+                Showing <strong className="text-zinc-900 font-semibold">{filteredOrders.length}</strong> of{" "}
+                <strong className="text-zinc-900 font-semibold">{orders.length}</strong> orders
+              </span>
+
+              {statusFilter !== "all" && (
+                <span className="inline-flex items-center gap-1 bg-zinc-100 text-zinc-800 px-2 py-0.5 rounded-full text-[11px] font-medium border border-zinc-200">
+                  Status: <span className="capitalize">{statusFilter}</span>
+                  <button type="button" onClick={() => setStatusFilter("all")} className="hover:text-red-500 ml-0.5">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {networkFilter !== "all" && (
+                <span className="inline-flex items-center gap-1 bg-zinc-100 text-zinc-800 px-2 py-0.5 rounded-full text-[11px] font-medium border border-zinc-200">
+                  Network: {networkFilter}
+                  <button type="button" onClick={() => setNetworkFilter("all")} className="hover:text-red-500 ml-0.5">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {datePreset !== "all" && (
+                <span className="inline-flex items-center gap-1 bg-zinc-100 text-zinc-800 px-2 py-0.5 rounded-full text-[11px] font-medium border border-zinc-200">
+                  Date: {datePreset === "custom" ? `${startDate || 'Start'} to ${endDate || 'End'}` : datePreset}
+                  <button type="button" onClick={() => { setDatePreset("all"); setStartDate(""); setEndDate(""); }} className="hover:text-red-500 ml-0.5">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {orderSearchQuery.trim() && (
+                <span className="inline-flex items-center gap-1 bg-zinc-100 text-zinc-800 px-2 py-0.5 rounded-full text-[11px] font-medium border border-zinc-200">
+                  Search: &ldquo;{orderSearchQuery}&rdquo;
+                  <button type="button" onClick={() => setOrderSearchQuery("")} className="hover:text-red-500 ml-0.5">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {sortBy !== "newest" && (
+                <span className="inline-flex items-center gap-1 bg-zinc-100 text-zinc-800 px-2 py-0.5 rounded-full text-[11px] font-medium border border-zinc-200">
+                  Sort: {sortBy.replace("_", " ")}
+                  <button type="button" onClick={() => setSortBy("newest")} className="hover:text-red-500 ml-0.5">
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+            </div>
+
+            {activeFiltersCount > 0 && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="text-xs font-medium text-rose-600 hover:text-rose-700 hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw size={12} />
+                Clear all filters
+              </button>
+            )}
           </div>
         </div>
 
@@ -424,7 +882,7 @@ export default function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 whitespace-nowrap">
-              {filteredOrders.map((order) => (
+              {paginatedOrders.map((order) => (
                 <tr key={order._id} className="hover:bg-zinc-50 transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
@@ -447,8 +905,12 @@ export default function AdminOrdersPage() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
-                      <span className="font-medium text-zinc-900">{order.user?.name || "Unknown"}</span> 
-                      <span className="text-xs text-zinc-500"><Link href={`https://wa.me/233${order.phoneNumber}`}  target="_blank" >{order.phoneNumber}</Link></span>
+                      <span className="font-medium text-zinc-900">{order.user?.name || "Unknown"}</span>
+                      <span className="text-xs text-zinc-500">
+                        <Link href={`https://wa.me/233${order.phoneNumber}`} target="_blank">
+                          {order.phoneNumber}
+                        </Link>
+                      </span>
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -478,10 +940,10 @@ export default function AdminOrdersPage() {
                       disabled={processingId === order._id}
                       className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border-2 focus:outline-none focus:ring-4 focus:ring-purple-500/10 transition-all shadow-sm
                         ${order.status === "delivered" ? "bg-green-600 text-white border-green-700 hover:bg-green-700" :
-                              order.status === "processing" ? "bg-blue-600 text-white border-blue-700 hover:bg-blue-700" :
-                                order.status === "failed" ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100" :
-                                  order.status === "refunded" ? "bg-purple-600 text-white border-purple-700 hover:bg-purple-700" :
-                                    "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"}
+                          order.status === "processing" ? "bg-blue-600 text-white border-blue-700 hover:bg-blue-700" :
+                            order.status === "failed" ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100" :
+                              order.status === "refunded" ? "bg-purple-600 text-white border-purple-700 hover:bg-purple-700" :
+                                "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"}
                         ${processingId === order._id ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                       <option value="pending" className="bg-white text-zinc-900">Pending</option>
@@ -527,9 +989,26 @@ export default function AdminOrdersPage() {
               ))}
               {filteredOrders.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-zinc-500">
-                    <ShoppingBag size={32} className="mx-auto mb-2 opacity-30 text-zinc-400" />
-                    <p>No orders found</p>
+                  <td colSpan={7} className="px-6 py-16 text-center text-zinc-500">
+                    <div className="max-w-sm mx-auto flex flex-col items-center">
+                      <div className="p-3 bg-zinc-100 rounded-full text-zinc-400 mb-3">
+                        <Filter size={24} />
+                      </div>
+                      <p className="text-base font-semibold text-zinc-900 mb-1">No orders match your filters</p>
+                      <p className="text-xs text-zinc-500 mb-4">
+                        Try adjusting your search query, status, network, or date range.
+                      </p>
+                      {activeFiltersCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={resetAllFilters}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 transition-colors shadow-sm"
+                        >
+                          <RotateCcw size={14} />
+                          Reset all filters
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               )}
@@ -539,7 +1018,7 @@ export default function AdminOrdersPage() {
 
         {/* Mobile Cards */}
         <div className="md:hidden space-y-4 p-4">
-          {filteredOrders.map((order) => (
+          {paginatedOrders.map((order) => (
             <div key={order._id} className="bg-white border border-zinc-200 rounded-xl p-4 shadow-sm">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex flex-col gap-0.5">
@@ -648,17 +1127,114 @@ export default function AdminOrdersPage() {
           ))}
           {filteredOrders.length === 0 && (
             <div className="py-12 text-center text-zinc-500">
-              <ShoppingBag size={32} className="mx-auto mb-2 opacity-30 text-zinc-400" />
-              <p>No orders found</p>
+              <div className="p-3 bg-zinc-100 rounded-full text-zinc-400 w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                <Filter size={24} />
+              </div>
+              <p className="font-semibold text-zinc-900">No matching orders</p>
+              <p className="text-xs text-zinc-500 mt-1 mb-4">Try adjusting your filters or search keywords.</p>
+              {activeFiltersCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 transition-colors"
+                >
+                  <RotateCcw size={14} />
+                  Reset all filters
+                </button>
+              )}
             </div>
           )}
         </div>
+
+        {/* Pagination & Rows-Per-Page Controls */}
+        {filteredOrders.length > 0 && (
+          <div className="p-4 border-t border-zinc-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-600">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span>Rows per page:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                aria-label="Rows per page"
+                className="bg-zinc-50 border border-zinc-200 rounded px-2 py-1 text-xs text-zinc-800 focus:outline-none focus:border-blue-500 cursor-pointer"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value={-1}>All ({filteredOrders.length})</option>
+              </select>
+              <span className="text-zinc-400 ml-2">
+                {pageSize === -1
+                  ? `Showing all ${filteredOrders.length} orders`
+                  : `Showing ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, filteredOrders.length)} of ${filteredOrders.length}`}
+              </span>
+            </div>
+
+            {pageSize !== -1 && totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="p-1.5 rounded border border-zinc-200 text-zinc-600 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  title="Previous Page"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((page) => {
+                    if (totalPages <= 7) return true;
+                    return (
+                      page === 1 ||
+                      page === totalPages ||
+                      Math.abs(page - currentPage) <= 1
+                    );
+                  })
+                  .map((page, idx, arr) => {
+                    const prev = arr[idx - 1];
+                    return (
+                      <span key={page} className="flex items-center">
+                        {prev && page - prev > 1 && (
+                          <span className="px-1 text-zinc-400">...</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPage(page)}
+                          className={`min-w-[28px] h-7 px-2 rounded text-xs font-semibold transition-colors ${
+                            currentPage === page
+                              ? "bg-blue-600 text-white"
+                              : "text-zinc-700 hover:bg-zinc-100"
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      </span>
+                    );
+                  })}
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="p-1.5 rounded border border-zinc-200 text-zinc-600 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  title="Next Page"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </Card>
 
       {/* Create Order Modal */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-bold text-zinc-900">Create Order</h3>
               <button onClick={() => setIsCreateModalOpen(false)} className="text-zinc-500 hover:text-zinc-900">
