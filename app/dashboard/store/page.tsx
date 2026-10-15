@@ -62,8 +62,9 @@ export default function StorePage() {
           </div>
 
           <Link
-            href={`/store/${storeSlug}`}
+            href={`https://nexadatagh.com/store/${storeSlug}`}
             target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center gap-1.5 px-4.5 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-[0.99] shrink-0 border border-slate-200/50 select-none cursor-pointer"
           >
             <Eye size={15} /> Preview Store

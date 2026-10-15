@@ -545,8 +545,9 @@ export default function AdminStoresPage() {
                         <Edit size={14} />
                       </button>
                       <Link
-                        href={`/store/${store.slug}`}
+                        href={`https://nexadatagh.com/store/${store.slug}`}
                         target="_blank"
+                        rel="noopener noreferrer"
                         className="p-1.5 text-zinc-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
                         title="Open Public Storefront"
                       >
@@ -638,9 +639,11 @@ export default function AdminStoresPage() {
                     Edit
                   </button>
                   <Link
-                    href={`/store/${store.slug}`}
+                    href={`https://nexadatagh.com/store/${store.slug}`}
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="p-1.5 text-slate-700 hover:bg-zinc-100 rounded-lg border border-zinc-200"
+                    title="Open Public Storefront"
                   >
                     <ExternalLink size={14} />
                   </Link>
@@ -712,7 +715,7 @@ export default function AdminStoresPage() {
                         </span>
                       </div>
                       <p className="font-extrabold text-zinc-900 text-base truncate" title={selectedStoreData.store.storeName}>{selectedStoreData.store.storeName}</p>
-                      <p className="text-xs text-slate-600 font-mono">Link: /{selectedStoreData.store.slug}</p>
+                      <p className="text-xs text-slate-600 font-mono">Link: nexadatagh.com/store/{selectedStoreData.store.slug}</p>
                       {selectedStoreData.store.description && (
                         <p className="text-xs text-zinc-600 italic bg-white p-2 rounded-lg border border-zinc-100 mt-2">
                           "{selectedStoreData.store.description}"
@@ -925,7 +928,7 @@ export default function AdminStoresPage() {
               <div>
                 <label className="block text-xs font-bold text-zinc-700 mb-1">Store Slug (URL Path)</label>
                 <div className="flex items-center bg-zinc-50 border border-zinc-200 rounded-xl overflow-hidden px-3 py-2 text-sm text-zinc-500 font-mono">
-                  <span>/store/</span>
+                  <span>nexadatagh.com/store/</span>
                   <input
                     type="text"
                     value={editForm.slug}
