@@ -109,7 +109,7 @@ export async function POST(req: Request) {
       price: bundle.price,
       phoneNumber,
       payment_id: paymentId,
-      status: "pending",
+      status: "pending -awaiting validation",
     });
 
     // Invoke API Provider

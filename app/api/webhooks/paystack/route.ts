@@ -295,6 +295,14 @@ export async function POST(request: Request) {
             status: "success",
         });
         
+        if(topUpAmount < 10){
+             await Transaction.findOneAndUpdate(
+                { reference: reference },
+                { description: `Wallet top-up of GH₵${topUpAmount}` }
+             )
+             return NextResponse.json({ message: "Wallet top-up failed" }, { status: 400 });
+        }
+        
         // Credit user's wallet
         const updatedUser = await User.findOneAndUpdate(
             { _id: userId },
