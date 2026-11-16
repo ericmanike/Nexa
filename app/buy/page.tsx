@@ -107,6 +107,29 @@ export default function BuyPage() {
 
     setIsPurchasing(true);
 
+  try {
+      const res = await fetch("/api/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ phone: buyPhoneNumber }),
+      });
+      const data = await res.json();
+      if(!data.verified){
+        setPurchaseError("phone number is not verified");
+        setIsPurchasing(false);
+        return;
+      } ;
+
+
+    } catch (error) {
+      console.error(" Phone number verification failed:", error);
+    }
+
+
+
+
     try {
       const statusRes = await fetch("/api/orders-status");
       if (statusRes.ok) {
