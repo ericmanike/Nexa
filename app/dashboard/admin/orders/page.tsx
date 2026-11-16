@@ -1075,7 +1075,7 @@ export default function AdminOrdersPage() {
                               "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"}
                     ${processingId === order._id ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
-                  <option value="pending" className="bg-white text-zinc-900">Pending</option>
+                  <option value="pending" className="bg-white text-zinc-900">Pending awaiting verification</option>
                   <option value="processing" className="bg-white text-zinc-900">Processing</option>
                   <option value="delivered" className="bg-white text-zinc-900">Delivered</option>
                   <option value="completed" className="bg-white text-zinc-900">Completed</option>

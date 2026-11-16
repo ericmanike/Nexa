@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import {useState} from "react";
 import { X, Wifi, Smartphone, CreditCard, ChevronRight, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
@@ -114,6 +114,11 @@ export default function PurchaseBundleModal({
   };
 
   const theme = themeMap[network] || defaultTheme;
+
+
+  const verifyNumber = async () => {
+  
+  };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-0">
@@ -232,8 +237,13 @@ export default function PurchaseBundleModal({
                   required
                   disabled={isPurchasing}
                   value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  placeholder="e.g. 0543442518"
+                  onChange={(e) =>{
+                   
+                    setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))
+                    
+                  
+                  }}
+                  placeholder="e.g. 0553442519"
                   className="block w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-xs font-bold text-slate-800 placeholder-slate-400 outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100 disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
