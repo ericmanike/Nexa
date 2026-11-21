@@ -100,7 +100,7 @@ export default function StorefrontPage() {
     }
 
     setIsPurchasing(true);
-
+  if(activeCarrier.toLocaleLowerCase() == "mtn"){
   try {
       const res = await fetch("/api/verify", {
         method: "POST",
@@ -120,6 +120,7 @@ export default function StorefrontPage() {
     } catch (error) {
       console.error(" Phone number verification failed:", error);
     }
+  }
 
 
 

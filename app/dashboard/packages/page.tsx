@@ -73,7 +73,7 @@ export default function PackagesPage() {
     }
 
     setIsPurchasing(true);
-
+if(buyNetwork.toLocaleLowerCase() == "mtn"){
   try {
       const res = await fetch("/api/verify", {
         method: "POST",
@@ -93,7 +93,7 @@ export default function PackagesPage() {
     } catch (error) {
       console.error(" Phone number verification failed:", error);
     }
-
+  }
 
 
 
