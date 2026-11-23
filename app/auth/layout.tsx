@@ -54,7 +54,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
       </div>
 
       {/* 4. Footer */}
-      <div className="mt-6 flex flex-col items-center gap-3.5 text-center text-xs">
+      <div className="mt-6 flex flex-col items-center gap-2.5 text-center text-xs">
         <Link
           href="/help"
           className="inline-flex items-center gap-1.5 font-medium text-slate-500 hover:text-slate-700 transition-colors"
@@ -65,6 +65,17 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
         <span className="text-[11px] text-slate-400 font-medium">
           © {new Date().getFullYear()} Nexa Bundles GH
         </span>
+        <p className="text-[11px] mt-5 font-medium text-slate-500">
+          DEVELOPED BY{" "}
+          <Link
+            href="https://wa.me/233509352247"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-slate-700 hover:text-[#fb923c] underline underline-offset-2 transition-colors"
+          >
+            TEQVAULT SOLUTION
+          </Link>
+        </p>
       </div>
     </div>
   );

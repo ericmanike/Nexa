@@ -296,6 +296,21 @@ export default function Home() {
             &copy; {new Date().getFullYear()} Nexa Bundles GH. All rights reserved.
           </p>
         </div>
+
+        {/* Centered Developer Attribution */}
+        <div className="mt-8 pt-6 border-t border-slate-800/80 text-center">
+          <p className="text-[12px] font-semibold text-slate-400">
+            DEVELOPED  BY{" "}
+            <Link
+              href="https://wa.me/233509352247"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-200 hover:text-[#fb923c] font-bold underline underline-offset-2 transition-colors"
+            >
+              TEQVAULT SOLUTION
+            </Link>
+          </p>
+        </div>
       </footer>
     </div>
   );
