@@ -46,6 +46,7 @@ export async function POST(request: Request) {
 
     const payload = JSON.parse(rawBody);
     console.log("Paystack webhook event received:", payload.event);
+    console.log(payload)
 
     if (payload.event !== "charge.success") {
       return NextResponse.json({ message: `Ignored event: ${payload.event}` }, { status: 200 });
@@ -282,7 +283,7 @@ export async function POST(request: Request) {
     } else if (purchaseType === "top_up") {
         const { userId, amount, reference } = metadata;
 
-        const topUpAmount = paidAmount 
+        const topUpAmount = netAmount
 
         // Create transaction log
         await Transaction.create({
