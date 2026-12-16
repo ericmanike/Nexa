@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
     const payload = JSON.parse(rawBody);
     console.log("Paystack webhook event received:", payload.event);
-    console.log(payload)
+    console.log("Webhook  payload",  payload)
 
     if (payload.event !== "charge.success") {
       return NextResponse.json({ message: `Ignored event: ${payload.event}` }, { status: 200 });
@@ -54,8 +54,11 @@ export async function POST(request: Request) {
 
     const { reference, status: paymentStatus, amount: paidAmountInPesewas, fees: feesInPesewas, metadata: rawMetadata } = payload.data;
     const paidAmount = paidAmountInPesewas ? paidAmountInPesewas / 100 : 0; // Gross amount paid by customer (e.g. 9.17)
-    const paystackFee = feesInPesewas ? feesInPesewas / 100 : 0;           // Paystack fee (e.g. 0.18)
-    const netAmount = paidAmount - paystackFee;                            // Net received in Paystack balance (e.g. 8.99)
+    const paystackFee = feesInPesewas ? feesInPesewas / 100 : 0; 
+    const  netAmountInPesewas = paidAmountInPesewas- feesInPesewas;          // Paystack fee (e.g. 0.18)
+    const netAmount  = netAmountInPesewas/100;   
+    
+                                                  // Net received in Paystack balance (e.g. 8.99)
 
     if (paymentStatus !== "success") { 
       console.log(`Paystack Webhook: Payment status is ${paymentStatus}. Skipping.`);
