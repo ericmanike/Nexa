@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     }
 
     const payload = JSON.parse(rawBody);
-    console.log("Paystack webhook event received:", payload);
+    console.log("Paystack webhook event received  see:", payload);
    
 
     if (payload.event !== "charge.success") {
