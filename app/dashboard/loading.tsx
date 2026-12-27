@@ -1,11 +1,17 @@
 import React from 'react';
 import styled from 'styled-components';
 
-const Loader = () => {
+const Loader = ({ compact = false }: { compact?: boolean }) => {
   return (
     <StyledWrapper>
-      <div className="loader min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 gap-4">
-        <div className="loading-text">
+      <div
+        className={
+          compact
+            ? "loader w-full flex flex-col items-center justify-center gap-3"
+            : "loader min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 gap-4"
+        }
+      >
+        <div className={compact ? "loading-text text-slate-600!" : "loading-text"}>
           Hold On Tight!
         </div>
         <div className="loading-bar-background bg-[linear-gradient(0deg,#163269,#009dc5)]">

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ChevronLeft, AlertTriangle, Search, ChevronDown, User } from "lucide-react";
+import { ChevronLeft, AlertTriangle, Search, ChevronDown, User, RefreshCw, PackageOpen } from "lucide-react";
 import BundleCard from "@/components/BundleCard";
 import { toast, ToastContainer } from "react-toastify";
 import { useRouter } from "next/navigation";
@@ -44,22 +44,41 @@ export default function BuyPage() {
   const [trackingResult, setTrackingResult] = useState<any[] | string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [dbBundles, setDbBundles] = useState<any[]>([]);
+  const [bundlesLoading, setBundlesLoading] = useState(true);
+  const [bundlesError, setBundlesError] = useState(false);
+
+  const [bundlesReloadKey, setBundlesReloadKey] = useState(0);
 
   useEffect(() => {
-    const fetchBundles = async () => {
-      try {
-        const res = await fetch("/api/bundles");
-        if (res.ok) {
-          const data = await res.json();
-          // Filter to only active and regular user bundles
-          setDbBundles(data.filter((b: any) => b.isActive && b.audience === "user"));
-        }
-      } catch (err) {
+    let cancelled = false;
+    fetch("/api/bundles")
+      .then((res) => {
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (cancelled) return;
+        // Filter to only active and regular user bundles
+        setDbBundles(data.filter((b: any) => b.isActive && b.audience === "user"));
+      })
+      .catch((err) => {
+        if (cancelled) return;
         console.error("Failed to fetch database bundles", err);
-      }
+        setBundlesError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setBundlesLoading(false);
+      });
+    return () => {
+      cancelled = true;
     };
-    fetchBundles();
-  }, []);
+  }, [bundlesReloadKey]);
+
+  const retryBundles = () => {
+    setBundlesLoading(true);
+    setBundlesError(false);
+    setBundlesReloadKey((k) => k + 1);
+  };
 
   useEffect(() => {
     const loadPaystackScript = () => {
@@ -435,6 +454,46 @@ export default function BuyPage() {
 
        
         {/* 7. Grid of Pricing Cards */}
+        {bundlesLoading ? (
+          <div
+            className="mb-10 grid grid-cols-2 md:grid-cols-3 gap-3"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="sr-only">Loading bundles…</span>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="relative rounded-2xl p-5 pt-8 pb-6 flex flex-col justify-between items-center w-full min-h-[220px] bg-slate-200/70 animate-pulse"
+                style={{ animationDelay: `${i * 120}ms` }}
+              >
+                <div className="absolute top-0 left-0 h-6 w-16 rounded-br-2xl rounded-tl-2xl bg-slate-300/80" />
+                <div className="mt-2 mb-4 h-10 w-10 md:h-14 md:w-14 rounded-full bg-slate-300/80" />
+                <div className="mb-5 h-4 w-3/4 rounded-md bg-slate-300/80" />
+                <div className="h-10 w-full rounded-xl bg-white/70" />
+              </div>
+            ))}
+          </div>
+        ) : bundlesError ? (
+          <div className="mb-10 rounded-2xl border border-red-100 bg-red-50/60 px-6 py-10 text-center">
+            <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-red-500" />
+            <p className="text-sm font-bold text-slate-900 mb-1">Couldn&apos;t load bundles</p>
+            <p className="text-xs text-slate-500 mb-5">Check your connection and try again.</p>
+            <button
+              type="button"
+              onClick={retryBundles}
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors cursor-pointer active:scale-[0.98]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Try again
+            </button>
+          </div>
+        ) : getActiveBundles().length === 0 ? (
+          <div className="mb-10 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center">
+            <PackageOpen className="mx-auto mb-3 h-8 w-8 text-slate-400" />
+            <p className="text-sm font-bold text-slate-900 mb-1">No bundles available</p>
+            <p className="text-xs text-slate-500">There are no bundles for this network right now. Try another network.</p>
+          </div>
+        ) : (
         <div className="mb-10 grid grid-cols-2 md:grid-cols-3 gap-3 ">
           {getActiveBundles().map((bundle) => {
             const networkMap: Record<string, string> = {
@@ -457,6 +516,7 @@ export default function BuyPage() {
             );
           })}
         </div>
+        )}
 
         {/* 8. Footer CTA Card */}
         <div className="rounded-[24px] border border-slate-100 bg-white p-7 text-center shadow-[0_8px_30px_rgba(0,0,0,0.03)] sm:p-9">

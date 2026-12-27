@@ -30,23 +30,28 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
        
       </div>
 
-      {/* 2. Promo Banner Card (Green) */}
-      {/* <div className="w-full max-w-[430px] mb-5">
+      {/* 2. "Buy without an account" banner */}
+      <div className="w-full max-w-[430px] mb-5">
         <Link
           href="/buy"
-          className="flex items-center justify-between rounded-2xl border border-[#bef2dc] bg-[#e6fbf3] px-5 py-4 shadow-sm hover:bg-[#dbf8ec] transition-all duration-200 group"
+          className="flex items-center justify-between gap-4 rounded-[20px] border border-slate-100 bg-white px-6 py-5 shadow-[0_10px_35px_rgba(0,0,0,0.04)] hover:border-slate-200 hover:shadow-[0_10px_35px_rgba(0,0,0,0.07)] transition-all duration-200 group"
         >
           <div className="flex flex-col text-left">
-            <span className="text-[14px] font-bold text-[#047857]">
-              Want to buy instantly?
+            <span className="text-[16px] font-bold tracking-tight text-[#0f172a] leading-snug">
+              Want to buy now?
             </span>
-            <span className="text-[12px] font-medium text-[#059669]">
-              Skip login and purchase directly
+            <span className="text-[13px] font-medium text-slate-500">
+              Skip signup and purchase directly
             </span>
           </div>
-          <ArrowRight className="h-4.5 w-4.5 text-[#047857] group-hover:translate-x-0.5 transition-transform duration-200" strokeWidth={2.5} />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fdc700] text-black shadow-sm group-hover:bg-[#f0bd00] transition-colors">
+            <ArrowRight
+              className="h-5 w-5 group-hover:translate-x-0.5 transition-transform duration-200"
+              strokeWidth={2.5}
+            />
+          </span>
         </Link>
-      </div> */}
+      </div>
 
       {/* 3. The Dynamic Card Content (Children) */}
       <div className="w-full max-w-[430px]">

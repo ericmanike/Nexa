@@ -20,7 +20,8 @@ import {
   Shield,
   ShieldCheck,
   Settings,
-  Bell
+  Bell,
+  BarChart3
 } from "lucide-react";
 
 // Custom logo wrapper using Lucide Wifi
@@ -107,6 +108,13 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, user }: SidebarPr
       href: "/dashboard/admin/withdrawals",
       icon: Coins,
       color: "bg-amber-100 text-amber-600"
+    },
+    {
+      id: "analytics",
+      label: "Sales Analytics",
+      href: "/dashboard/admin/analytics",
+      icon: BarChart3,
+      color: "bg-sky-100 text-sky-600"
     },   {
       id: "dashboard",
     label: "User Dashboard",

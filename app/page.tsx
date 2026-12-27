@@ -2,11 +2,37 @@
 
 import React from "react";
 import Link from "next/link";
-import { RadioTower, Menu, X } from "lucide-react";
+import {
+  RadioTower,
+  Menu,
+  X,
+  Bell,
+  Sparkles,
+  Wallet,
+  ShoppingBag,
+  CheckCircle2,
+  RefreshCw,
+  ChevronRight,
+  ArrowRight,
+} from "lucide-react";
 import { signOut } from "next-auth/react";
+import HeroSlider from "@/components/HeroSlider";
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = React.useState(false);
+
+  // Lock page scroll and allow Escape to close while the drawer is open
+  React.useEffect(() => {
+    if (!menuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
   return (
     <div className="min-h-screen w-full bg-[#f8fafc] text-slate-800 font-sans antialiased flex flex-col">
       {/* 1. Global Brand Header with Glassmorphism */}
@@ -32,7 +58,7 @@ export default function Home() {
             Login
           </Link>
           <Link
-            href="/auth/signIn"
+            href="/buy"
             className="rounded-xl bg-[#fdc700] hover:bg-[#a98700] px-5 py-2.5 text-xs font-black text-black tracking-wider uppercase shadow-md shadow-red-600/10 transition-all active:scale-[0.98]"
           >
             Buy Now
@@ -46,6 +72,8 @@ export default function Home() {
             type="button"
             className="text-slate-600 hover:text-slate-950 p-2 rounded-lg transition-colors cursor-pointer"
             aria-label="Toggle Menu"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
           >
             {menuOpen ? (
               <X className="h-6 w-6" strokeWidth={2.5} />
@@ -55,196 +83,187 @@ export default function Home() {
           </button>
         </div>
 
-        {/* Mobile Dropdown Menu */}
-        {menuOpen && (
-          <div className="absolute top-16 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-lg px-6 py-6 flex flex-col gap-4 animate-in slide-in-from-top duration-200 md:hidden">
-            <Link
-              href="/auth/signIn"
-              onClick={() => setMenuOpen(false)}
-              className="text-center font-black text-slate-700 hover:text-slate-950 tracking-wider uppercase py-2.5 hover:bg-slate-50 rounded-xl transition-all"
-            >
-              Login
-            </Link>
-            <Link
-              href="/buy"
-              onClick={() => setMenuOpen(false)}
-              className="text-center rounded-xl bg-[#fdc700] hover:bg-[#a98700] py-3 text-xs font-black text-black tracking-wider uppercase shadow-md shadow-amber-400/10 transition-all active:scale-[0.98]"
-            >
-              Buy Now
-            </Link>
-          </div>
-        )}
       </header>
+
+      {/* Mobile Drawer (slides in from the left) */}
+      <div
+        onClick={() => setMenuOpen(false)}
+        aria-hidden="true"
+        className={`fixed inset-0 z-[60] bg-slate-950/20 transition-opacity duration-300 md:hidden ${
+          menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+      <aside
+        id="mobile-menu"
+        aria-label="Mobile menu"
+        inert={!menuOpen}
+        className={`fixed inset-y-0 left-0 z-[70] flex h-full w-72 max-w-[80%] flex-col bg-white/20 backdrop-blur-lg border-r border-white/30 shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden ${
+          menuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-slate-900/10 px-5">
+          <span
+            className={`text-[16px] font-black tracking-widest flex items-baseline gap-1 transition-all duration-500 ease-out motion-reduce:transition-none ${
+              menuOpen ? "opacity-100 translate-x-0 delay-75" : "opacity-0 -translate-x-4"
+            }`}
+          >
+            <span className="text-[#1e3a8a]">Nexa</span>
+            <span className="text-[#fb923c]">Bundles</span>
+          </span>
+          <button
+            onClick={() => setMenuOpen(false)}
+            type="button"
+            aria-label="Close menu"
+            className="p-2 -mr-2 rounded-lg text-slate-500 hover:text-slate-950 hover:bg-slate-50 transition-colors cursor-pointer"
+          >
+            <X className="h-5 w-5" strokeWidth={2.5} />
+          </button>
+        </div>
+
+        <nav className="flex flex-col gap-3 px-5 py-6">
+          <Link
+            href="/auth/signIn"
+            onClick={() => setMenuOpen(false)}
+            className={`rounded-xl border border-slate-900/15 bg-white/30 py-3 text-center text-xs font-black text-slate-900 tracking-wider uppercase hover:bg-white/60 hover:text-slate-950 transition-all duration-500 ease-out motion-reduce:transition-none ${
+              menuOpen ? "opacity-100 translate-x-0 delay-150" : "opacity-0 -translate-x-4 delay-0"
+            }`}
+          >
+            Login
+          </Link>
+          <Link
+            href="/buy"
+            onClick={() => setMenuOpen(false)}
+            className={`rounded-xl bg-[#fdc700] hover:bg-[#a98700] py-3 text-center text-xs font-black text-black tracking-wider uppercase shadow-md shadow-amber-400/20 active:scale-[0.98] transition-all duration-500 ease-out motion-reduce:transition-none ${
+              menuOpen ? "opacity-100 translate-x-0 delay-250" : "opacity-0 -translate-x-4 delay-0"
+            }`}
+          >
+            Buy Now
+          </Link>
+        </nav>
+      </aside>
 
       {/* 2. Hero Presentation Layer */}
       <main className="flex-1 flex flex-col">
         {/* Hero Section */}
-        <section className="mx-auto w-full max-w-6xl px-4 pt-12 pb-8 sm:px-6 md:pt-16 md:pb-12 text-center">
-    
-          <h1 className=" text-2xl md:text-4xl  font-black text-slate-950 tracking-tight max-w-4xl mx-auto leading-[1.08] mb-6">
-          
-            <span className="text-black">
-              Affordable Data Bundle
-            </span>
-          </h1>
-          <p className="text-[11px] sm:text-base font-semibold text-slate-500 max-w-2xl mx-auto leading-relaxed mb-4">
-   Buy Affordable Data Bundle on MTN and AirtelTigo (AT) • Doesn't work for Turbonet SIM
-          </p>
-     
-        </section>
+        <HeroSlider />
 
-        {/* 3. SHOWCASE SECTION (Replicated from user's screenshot) */}
-        <section className="w-full border-y border-slate-200 bg-white py-7  relative overflow-hidden">
-          {/* Subtle bottom fade gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-white/30 via-transparent to-white/30 pointer-events-none" />
+       
 
-          <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 relative z-10">
-            {/* Header Area */}
-            <div className="flex items-end justify-between mb-8">
-              <div>
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.25em] block mb-2 select-none">
-                  Choose A 
-                </span>
-                <div className="flex items-center gap-3">
-                  <span className="w-1.5 h-7.5 bg-[#df0000] rounded-full shrink-0" />
-                  <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none">
-                    Network 
+      
+        {/* 6. App Promo Card */}
+        <section className="w-full bg-[#f8fafc] py-8 sm:py-12 px-4 sm:px-6">
+          <div className="mx-auto w-full max-w-6xl">
+            <div className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] bg-[#1e3a8a] shadow-[0_20px_45px_rgba(30,58,138,0.25)] min-h-[340px] md:min-h-[380px] py-6 sm:py-8 lg:py-10">
+              <div className="relative z-10 grid md:grid-cols-2 items-center">
+                {/* Copy */}
+                <div className="p-7 sm:p-10 md:p-12 lg:p-16 text-center md:text-left">
+                  <h2 className="text-3xl sm:text-5xl md:text-5xl lg:text-6xl xl:text-[68px] font-black text-white tracking-tight leading-[1.05] mb-4 lg:mb-6">
+                    Buy Data With Ease 
                   </h2>
+                  <p className="text-sm sm:text-base lg:text-lg xl:text-xl font-semibold text-slate-300 leading-relaxed mb-7 lg:mb-9 max-w-xs sm:max-w-md lg:max-w-lg mx-auto md:mx-0">
+                    Top up your wallet, buy data and track every order from one
+                    dashboard. 
+                  
+                  </p>
+                  <Link
+                    href="/auth/signIn"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white/90 px-8 py-3.5 lg:px-10 lg:py-4 text-xs lg:text-sm font-black text-white tracking-widest uppercase hover:bg-white hover:text-[#1e3a8a] transition-all active:scale-[0.98] group"
+                  >
+                    Get Started
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" strokeWidth={2.75} />
+                  </Link>
+                </div>
+
+                {/* Phone mockups */}
+                <div className="relative h-full min-h-[380px] flex justify-center md:justify-end md:pr-14 lg:pr-20">
+                  {/* Front phone */}
+                  <div className="relative mt-8 self-start w-[230px] h-[440px] rounded-[38px] bg-slate-900 p-2.5 shadow-[0_30px_60px_rgba(0,0,0,0.45)]">
+                    <div className="h-full w-full rounded-[30px] bg-[#f8fafc] overflow-hidden flex flex-col">
+                      {/* Top bar */}
+                      <div className="bg-white border-b border-slate-100 px-3 pt-4 pb-2.5 flex items-center justify-between shrink-0">
+                        <div className="h-6 w-6 rounded-md border border-slate-200 flex items-center justify-center">
+                          <Menu className="h-3 w-3 text-slate-600" strokeWidth={2.5} />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Bell className="h-4 w-4 text-slate-400" />
+                          <div className="h-6 w-6 rounded-full bg-[#1e3a8a] flex items-center justify-center">
+                            <span className="text-[7px] font-black text-white">KO</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex-1 px-2.5 pt-2.5 space-y-2.5 overflow-hidden">
+                        {/* Welcome card */}
+                        <div className="rounded-[16px] bg-[#1e3a8a] px-3 py-3.5 text-white shadow-md">
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <p className="text-[8px] font-black leading-tight">Hello, Kojo!</p>
+                              <p className="text-[6.5px] font-semibold text-slate-200">It is 9:41:00 AM</p>
+                            </div>
+                         
+                          </div>
+                          <p className="text-[5.5px] font-semibold text-slate-200 mt-1.5">
+                            Purchase data bundles easily, manage orders, and earn profits.
+                          </p>
+                          <span className="inline-block mt-2 rounded-lg bg-white px-2 py-1 text-[7px] font-bold text-slate-700">
+                            Buy Data
+                          </span>
+                        </div>
+
+                        {/* Wallet card */}
+                        <div className="rounded-[8px] bg-white p-2.5 shadow-md">
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <p className="text-[5.5px] font-bold text-slate-400 uppercase tracking-widest">Wallet Balance</p>
+                              <p className="text-[12px] font-black text-slate-900 leading-tight mt-0.5">GH₵50.00</p>
+                            </div>
+                            <div className="h-5 w-5 rounded-md bg-blue-50 flex items-center justify-center">
+                              <Wallet className="h-2.5 w-2.5 text-blue-600" />
+                            </div>
+                          </div>
+                          <div className="mt-2 rounded-md bg-[#fb923c] py-1.5 text-center text-[6.5px] font-bold text-slate-900">
+                            GH₵ Top up your wallet
+                          </div>
+                        </div>
+
+                        {/* Orders card */}
+                        <div className="rounded-[8px] bg-white p-2.5 shadow-md">
+                          <div className="flex items-center gap-2">
+                            <div className="h-6 w-6 rounded-md bg-slate-100 border border-slate-200/50 flex items-center justify-center">
+                              <ShoppingBag className="h-3 w-3 text-slate-600" />
+                            </div>
+                            <div>
+                              <p className="text-[5.5px] font-bold text-slate-400 uppercase tracking-wider">Total Orders</p>
+                              <p className="text-[12px] font-extrabold text-slate-900 leading-tight">24</p>
+                            </div>
+                          </div>
+                          <div className="flex gap-1 mt-1.5">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[5.5px] font-medium text-emerald-700">
+                              <CheckCircle2 className="h-2 w-2" /> 22 Delivered
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[5.5px] font-medium text-slate-600">
+                              <RefreshCw className="h-2 w-2" /> 2 Processing
+                            </span>
+                          </div>
+                          <div className="mt-2 rounded-md bg-[#fb923c] py-1.5 flex items-center justify-center gap-0.5 text-[6px] font-bold uppercase tracking-wider text-slate-900">
+                            View All Orders <ChevronRight className="h-2 w-2" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              <Link
-                href="/auth/signIn"
-                className="text-[#df0000] font-black tracking-wider uppercase text-xs sm:text-sm hover:underline flex items-center gap-1 group pb-0.5"
-              >
-                See More{" "}
-                <span className="group-hover:translate-x-1 transition-transform inline-block font-sans text-base leading-none">
-                  →
-                </span>
-              </Link>
-            </div>
-
-            {/* Pricing Cards Grid  */}
-            <div className="grid grid-cols-2 md:grid-cols-3 md:gap-5 gap-2  md:mb-10 mb-6">
-             
-              {/* Card 1: AirtelTigo */}
-              <Link href={'/auth/signIn'}>
-              <div className="relative bg-[#0066b3] rounded-[28px] pt-6 pb-7 px-3 flex flex-col items-center justify-between shadow-[0_20px_45px_rgba(0,102,179,0.18)] hover:-translate-y-2.5 transition-all duration-300 group cursor-pointer h-[250px]">
-               
-              
-                {/* Circular RadioTower Badge */}
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#005596] shadow-inner mt-2">
-                  <RadioTower className="h-6 w-6 text-white/90" />
-                </div>
-
-                {/* Details */}
-                <div className="text-center mt-3 mb-5">
-                  <h3 className="text-4.5xl font-black text-white tracking-tight leading-none">
-                    AIRTELTIGO
-                  </h3>
-                  <span className="text-[10px] font-black text-white/70 block uppercase tracking-[0.18em] mt-2 select-none">
-                    Non-Expiry Data
-                  </span>
-                </div>
-
-                {/* Price Pill Button */}
-               
-                <div className="w-full bg-white rounded-2xl py-2 shadow-md flex items-center justify-center transition-all duration-200 group-hover:scale-[1.02]">
-                  <span className="text-[17px] font-black text-slate-900 tracking-tight">
-                    BUY NOW
-                  </span>
-                </div>
-              
-              </div>
-                </Link>
-
-              {/* Card 2: MTN */}
-              <Link href={'/auth/signIn'}>
-              <div className="relative bg-[#ffcc00] rounded-[28px] pt-6 pb-7 px-3 flex flex-col items-center justify-between shadow-[0_20px_45px_rgba(255,204,0,0.15)] hover:-translate-y-2.5 transition-all duration-300 group cursor-pointer h-[250px]">
-            
-             
-
-                {/* Circular RadioTower Badge */}
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e6b800] shadow-inner mt-2">
-                  <RadioTower className="h-6 w-6 text-slate-900" />
-                </div>
-
-                {/* Details */}
-                <div className="text-center mt-3 mb-5">
-                  <h3 className="text-4.5xl font-black text-slate-900 tracking-tight leading-none">
-                    MTN
-                  </h3>
-                  <span className="text-[10px] font-black text-slate-800/70 block uppercase tracking-[0.18em] mt-2 select-none">
-                    Non-Expiry Data
-                  </span>
-                </div>
-
-                {/* Price Pill Button */}
-                <div className="w-full bg-white rounded-2xl py-2 shadow-md flex items-center justify-center transition-all duration-200 group-hover:scale-[1.02]">
-                  <span className="text-[17px] font-black text-slate-900 tracking-tight">
-                   BUY NOW
-                  </span>
-                </div>
-              </div>
-              </Link>
-
-              {/* Card 3: Telecel */}
-              <Link href={"/auth/signIn"}>
-              <div className="relative bg-[#df0000] rounded-[28px] pt-6 pb-7 px-6 flex flex-col items-center justify-between shadow-[0_20px_45px_rgba(223,0,0,0.18)] hover:-translate-y-2.5 transition-all duration-300 group cursor-pointer h-[250px]">
-               
-
-                {/* Circular RadioTower Badge */}
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#be0000] shadow-inner mt-2">
-                  <RadioTower className="h-6 w-6 text-white/90" />
-                </div>
-
-                {/* Details */}
-                <div className="text-center mt-3 mb-5">
-                  <h3 className="text-4.5xl font-black text-white tracking-tight leading-none">
-                    TELECEL
-                  </h3>
-                  <span className="text-[10px] font-black text-white/70 block uppercase tracking-[0.18em] mt-2 select-none">
-                    Non-Expiry Data
-                  </span>
-                </div>
-
-                {/* Price Pill Button */}
-                <div className="w-full bg-white rounded-2xl py-2 shadow-md flex items-center justify-center transition-all duration-200 group-hover:scale-[1.02]">
-                  <span className="text-[17px] font-black text-slate-900 tracking-tight">
-                    BUY NOW
-                  </span>
-                </div>
-              </div>
-              </Link>
-            </div>
-
-            {/* Agent Call to Action Banner (With requested text-gradient styling) */}
-            <div className="bg-[#1e3a8a] rounded-[24px] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_12px_35px_rgba(17,24,39,0.15)] hover:scale-[1.005] transition-all duration-300 border border-slate-800">
-              <div className="text-center md:text-left">
-                <h3 className="text-2xl font-black text-white  tracking-tight mb-1.5">
-                  Ready to earn extra cash?
-                </h3>
-                <p className="text-[14px] font-semibold text-slate-400">
-                  Start your own data business today. Become an agent for free!
-                </p>
-              </div>
-
-              <Link
-                href="/auth/signUp"
-                className="w-full md:w-auto shrink-0 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 hover:opacity-95 text-white font-black tracking-wide uppercase text-xs sm:text-sm px-6 py-4 rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 group"
-              >
-                Become an Agent{" "}
-                <span className="group-hover:translate-x-0.5 transition-transform inline-block text-base leading-none">
-                  →
-                </span>
-              </Link>
             </div>
           </div>
         </section>
 
 
 
-        {/* 5. Need Help? Section */}
+
+
+
+          {/* 5. Need Help? Section */}
         <section className="w-full bg-white border-t border-slate-100 py-16 px-4 text-center">
           <div className="mx-auto max-w-xl">
             <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-3">
@@ -263,6 +282,7 @@ export default function Home() {
             </Link>
           </div>
         </section>
+
       </main>
 
       {/* 5. Sleek Dark Footer */}
