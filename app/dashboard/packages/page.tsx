@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import { useDashboard } from "../DashboardContext";
-import { Wifi } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import BundleCard from "@/components/BundleCard";
+import CheckerGrid from "@/components/CheckerGrid";
 import PurchaseBundleModal from "@/components/PurchaseBundleModal";
 import Loader from "../loading";
 import { toast } from "react-toastify";
@@ -13,6 +14,7 @@ export default function PackagesPage() {
 
   const [buyPhoneNumber, setBuyPhoneNumber] = useState("");
   const [buyNetwork, setBuyNetwork] = useState<"MTN" | "AirtelTigo" | "Telecel">("MTN");
+  const [showCheckers, setShowCheckers] = useState(false);
   const [buyBundle, setBuyBundle] = useState<any | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [purchaseSuccess, setPurchaseSuccess] = useState<string | null>(null);
@@ -169,20 +171,6 @@ if(buyNetwork.toLocaleLowerCase() == "mtn"){
   if (loading) {
     return <Loader />;
   }
-  if(dbBundles?.length === 0){
-    return (
-      <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-300">
-        <div className="bg-white rounded-[10px] p-4 sm:p-6 shadow-sm">
-          <h3 className="font-black text-slate-900 text-lg tracking-tight mb-2">
-            No Packages Available
-          </h3>
-          <p className="text-xs font-semibold text-slate-500 leading-relaxed mb-6 select-none">
-            Please check back later for available packages.
-          </p>
-        </div>
-      </div>
-    );
-  }
 
 
   return (
@@ -206,9 +194,10 @@ if(buyNetwork.toLocaleLowerCase() == "mtn"){
                 onClick={() => {
                   setBuyNetwork("MTN");
                   setBuyBundle(null);
+                  setShowCheckers(false);
                 }}
                 className={`px-4.5 py-2.5 rounded-xl flex items-center gap-2 border text-xs font-extrabold cursor-pointer transition-all active:scale-[0.97] ${
-                  buyNetwork === "MTN"
+                  !showCheckers && buyNetwork === "MTN"
                     ? "bg-[#ffcc00] border-[#ffcc00] text-black shadow-lg"
                     : "bg-slate-50  text-black hover:bg-slate-100 hover:text-slate-700"
                 }`}
@@ -224,9 +213,10 @@ if(buyNetwork.toLocaleLowerCase() == "mtn"){
                 onClick={() => {
                   setBuyNetwork("Telecel");
                   setBuyBundle(null);
+                  setShowCheckers(false);
                 }}
                 className={`px-4.5 py-2.5 rounded-xl flex items-center gap-2 border text-xs font-extrabold cursor-pointer transition-all active:scale-[0.97] ${
-                  buyNetwork === "Telecel"
+                  !showCheckers && buyNetwork === "Telecel"
                     ? "bg-[#df0000] border-[#df0000] text-white shadow-sm"
                     : "bg-slate-50  text-black hover:bg-slate-100 hover:text-slate-700"
                 }`}
@@ -241,9 +231,10 @@ if(buyNetwork.toLocaleLowerCase() == "mtn"){
                 onClick={() => {
                   setBuyNetwork("AirtelTigo");
                   setBuyBundle(null);
+                  setShowCheckers(false);
                 }}
                 className={`px-4.5 py-2.5 rounded-xl flex items-center gap-2 border text-xs font-extrabold cursor-pointer transition-all active:scale-[0.97] ${
-                  buyNetwork === "AirtelTigo"
+                  !showCheckers && buyNetwork === "AirtelTigo"
                     ? "bg-[#0066b3] border-[#0066b3] text-white shadow-sm"
                     : "bg-slate-50  text-black hover:bg-slate-100 hover:text-slate-700"
                 }`}
@@ -252,11 +243,31 @@ if(buyNetwork.toLocaleLowerCase() == "mtn"){
                 AirtelTigo
               </button>
 
+              {/* Results Checkers */}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCheckers(true);
+                  setBuyBundle(null);
+                }}
+                className={`px-4.5 py-2.5 rounded-xl flex items-center gap-2 border text-xs font-extrabold cursor-pointer transition-all active:scale-[0.97] ${
+                  showCheckers
+                    ? "bg-emerald-700 border-emerald-700 text-white shadow-sm"
+                    : "bg-slate-50  text-black hover:bg-slate-100 hover:text-slate-700"
+                }`}
+              >
+                <GraduationCap className="h-4 w-4" />
+                Checkers
+              </button>
+
             
             </div>
           </div>
 
-          {/* 2. Choose Bundle */}
+          {/* 2. Choose Bundle (or results checkers) */}
+          {showCheckers ? (
+            <CheckerGrid className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-4" />
+          ) : (
           <div className="space-y-2">
         
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-4">
@@ -275,6 +286,7 @@ if(buyNetwork.toLocaleLowerCase() == "mtn"){
             </div>
              {getFilteredBundles().length === 0 && <div className="m-auto w-full h-[50vh] flex flex-col justify-center text-center text-[15px] ">{buyNetwork} Is Currently Out Of Stock,<br/> <span className="text-2xl font-extrabold text-slate-500">Check Back Later!</span></div> }
           </div>
+          )}
         </div>
       </div>
 

@@ -21,7 +21,8 @@ import {
   ShieldCheck,
   Settings,
   Bell,
-  BarChart3
+  BarChart3,
+  GraduationCap
 } from "lucide-react";
 
 // Custom logo wrapper using Lucide Wifi
@@ -115,6 +116,13 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, user }: SidebarPr
       href: "/dashboard/admin/analytics",
       icon: BarChart3,
       color: "bg-sky-100 text-sky-600"
+    },
+    {
+      id: "checkers",
+      label: "Results Checkers",
+      href: "/dashboard/admin/checkers",
+      icon: GraduationCap,
+      color: "bg-emerald-100 text-emerald-600"
     },   {
       id: "dashboard",
     label: "User Dashboard",
@@ -130,12 +138,12 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, user }: SidebarPr
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-[270px] bg-white border-r border-slate-100 flex flex-col h-screen xl:sticky xl:top-0 transition-transform duration-300 xl:translate-x-0 xl:shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-67.5 bg-white border-r border-slate-100 flex flex-col h-screen xl:sticky xl:top-0 transition-transform duration-300 xl:translate-x-0 xl:shrink-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Brand Header Block (Fixed) */}
-        <div className="h-[76px] px-6 bg-[#1e3a8a] text-white  flex items-center justify-between shadow-sm shrink-0">
+        <div className="h-19 px-6 bg-[#1e3a8a] text-white  flex items-center justify-between shadow-sm shrink-0">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-slate-900/10 flex items-center justify-center shadow-md">
               <RadioTower className="h-6 w-6 text-[#fcd34d]" />

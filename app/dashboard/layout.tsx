@@ -69,7 +69,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         transactions: "Admin Transactions",
         notifications: "Manage Notifications",
         withdrawals: "Agent Withdrawals",
-        analytics: "Sales Analytics"
+        analytics: "Sales Analytics",
+        checkers: "Results Checkers"
       };
       return adminLabels[segments[2]] || segments[2];
     }

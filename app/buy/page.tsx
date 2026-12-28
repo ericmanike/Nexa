@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ChevronLeft, AlertTriangle, Search, ChevronDown, User, RefreshCw, PackageOpen } from "lucide-react";
+import { ChevronLeft, AlertTriangle, Search, ChevronDown, User, RefreshCw, PackageOpen, GraduationCap } from "lucide-react";
 import BundleCard from "@/components/BundleCard";
+import CheckerGrid from "@/components/CheckerGrid";
 import { toast, ToastContainer } from "react-toastify";
 import { useRouter } from "next/navigation";
 import NologinbuyModal from "@/components/NologinbuyModal";
@@ -38,7 +39,7 @@ export default function BuyPage() {
   const [purchaseSuccess, setPurchaseSuccess] = useState<string | null>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [activeCarrier, setActiveCarrier] = useState<"mtn" | "telecel" | "airteltigo">("mtn");
+  const [activeCarrier, setActiveCarrier] = useState<"mtn" | "telecel" | "airteltigo" | "results">("mtn");
   const [showTracker, setShowTracker] = useState(false);
   const [trackingCode, setTrackingCode] = useState("");
   const [trackingResult, setTrackingResult] = useState<any[] | string | null>(null);
@@ -276,7 +277,7 @@ export default function BuyPage() {
       </header>
 
       {/* Main Wrapper */}
-      <main className="mx-auto w-full max-w-[840px] px-4 pt-8 sm:px-6 md:pt-10">
+      <main className="mx-auto w-full max-w-210 px-4 pt-8 sm:px-6 md:pt-10">
         
         {/* 2. Hero Titles */}
         <div className="mb-6 space-y-1.5 text-left">
@@ -369,7 +370,7 @@ export default function BuyPage() {
                         <p className="font-bold text-slate-200 border-b bg-[#1e3a8a] pb-1.5 mb-2">
                           Recent Orders Found ({trackingResult.length})
                         </p>
-                        <div className="divide-y divide-slate-700 max-h-[280px] overflow-y-auto pr-1 space-y-3">
+                        <div className="divide-y divide-slate-700 max-h-70 overflow-y-auto pr-1 space-y-3">
                           {trackingResult.map((order: any, idx: number) => (
                             <div key={order.transaction_id || idx} className="pt-2 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                               <div>
@@ -405,7 +406,7 @@ export default function BuyPage() {
         </div>
 
         {/* 4. Provider Selection Tabs */}
-        <div className="mb-6 flex flex-wrap gap-2.5">
+        <div className="mb-6 flex  flex-wrap gap-2.5">
           {/* MTN tab */}
           <button
             onClick={() => setActiveCarrier("mtn")}
@@ -443,6 +444,19 @@ export default function BuyPage() {
             
             AirtelTigo
           </button>
+
+          {/* Results Checkers tab */}
+          <button
+            onClick={() => setActiveCarrier("results")}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+              activeCarrier === "results"
+                ? "bg-emerald-700 text-white shadow-sm border border-emerald-800"
+                : "bg-white border border-black text-black hover:bg-slate-50"
+            }`}
+          >
+            <GraduationCap className="h-4 w-4" />
+            Checkers
+          </button>
         </div>
 
         {/* 5. Sub Info line */}
@@ -454,7 +468,11 @@ export default function BuyPage() {
 
        
         {/* 7. Grid of Pricing Cards */}
-        {bundlesLoading ? (
+        {activeCarrier === "results" ? (
+          <div className="mb-10">
+            <CheckerGrid />
+          </div>
+        ) : bundlesLoading ? (
           <div
             className="mb-10 grid grid-cols-2 md:grid-cols-3 gap-3"
             role="status"
@@ -464,7 +482,7 @@ export default function BuyPage() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="relative rounded-2xl p-5 pt-8 pb-6 flex flex-col justify-between items-center w-full min-h-[220px] bg-slate-200/70 animate-pulse"
+                className="relative rounded-2xl p-5 pt-8 pb-6 flex flex-col justify-between items-center w-full min-h-55 bg-slate-200/70 animate-pulse"
                 style={{ animationDelay: `${i * 120}ms` }}
               >
                 <div className="absolute top-0 left-0 h-6 w-16 rounded-br-2xl rounded-tl-2xl bg-slate-300/80" />
@@ -519,7 +537,7 @@ export default function BuyPage() {
         )}
 
         {/* 8. Footer CTA Card */}
-        <div className="rounded-[24px] border border-slate-100 bg-white p-7 text-center shadow-[0_8px_30px_rgba(0,0,0,0.03)] sm:p-9">
+        <div className="rounded-3xl border border-slate-100 bg-white p-7 text-center shadow-[0_8px_30px_rgba(0,0,0,0.03)] sm:p-9">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 border border-amber-100 text-[#fbcb08]">
             <User className="h-6 w-6" strokeWidth={2} />
           </div>
