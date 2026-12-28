@@ -274,7 +274,7 @@ export default function AdminBundlesPage() {
               {filtered.map((bundle) => (
                 <tr key={bundle._id} className="hover:bg-zinc-50 transition-colors">
                   <td className="px-6 py-4 font-medium">
-                    <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold uppercase min-w-[70px] text-center
+                    <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold uppercase min-w-17.5 text-center
                       ${bundle.network === "MTN" ? "bg-yellow-400 text-yellow-950" :
                         bundle.network === "Telecel" ? "bg-white text-red-600 border border-red-200" : "bg-blue-600 text-white"}`}>
                       {bundle.network}

@@ -21,7 +21,6 @@ import {
   ShieldCheck,
   Settings,
   Bell,
-  BarChart3,
   GraduationCap
 } from "lucide-react";
 
@@ -109,13 +108,6 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, user }: SidebarPr
       href: "/dashboard/admin/withdrawals",
       icon: Coins,
       color: "bg-amber-100 text-amber-600"
-    },
-    {
-      id: "analytics",
-      label: "Sales Analytics",
-      href: "/dashboard/admin/analytics",
-      icon: BarChart3,
-      color: "bg-sky-100 text-sky-600"
     },
     {
       id: "checkers",

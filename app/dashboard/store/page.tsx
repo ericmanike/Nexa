@@ -7,6 +7,7 @@ import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
 import { toast } from "react-toastify";
 import WithdrawalModal from "@/components/WithdrawalModal";
+import AgentCheckerSales from "@/components/AgentCheckerSales";
 
 export default function StorePage() {
   const { data, setData } = useDashboard();
@@ -73,7 +74,7 @@ export default function StorePage() {
 
         {/* Store Stats */}
         <div className="grid grid-cols-2 gap-4">
-          <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl text-center flex flex-col justify-between items-center min-h-[140px]">
+          <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl text-center flex flex-col justify-between items-center min-h-35">
             <div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                 Total Sale
@@ -82,9 +83,9 @@ export default function StorePage() {
                 {(agentStore?.totalSalesCount || 0)} orders
               </h4>
             </div>
-            <div className="h-[34px] mt-3" />
+            <div className="h-8.5 mt-3" />
           </div>
-          <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl text-center flex flex-col justify-between items-center min-h-[140px]">
+          <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl text-center flex flex-col justify-between items-center min-h-35">
             <div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                 Profit / Commission
@@ -97,7 +98,7 @@ export default function StorePage() {
               type="button"
               onClick={() => setIsWithdrawOpen(true)}
               disabled={(Number(agentStore?.totalProfit) || 0) < 10}
-              className="mt-3 w-full max-w-[150px] py-1.5 bg-[#feb400] hover:bg-[#e6a200] disabled:opacity-50 text-slate-900 font-bold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-sm active:scale-[0.99] cursor-pointer"
+              className="mt-3 w-full max-w-37.5 py-1.5 bg-[#feb400] hover:bg-[#e6a200] disabled:opacity-50 text-slate-900 font-bold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-sm active:scale-[0.99] cursor-pointer"
             >
               Withdraw
             </button>
@@ -151,6 +152,8 @@ export default function StorePage() {
           </Link>
         </div>
       </div>
+
+      <AgentCheckerSales />
 
       <WithdrawalModal
         isOpen={isWithdrawOpen}

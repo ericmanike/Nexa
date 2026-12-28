@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import {  AlertTriangle, Search, ChevronDown, MessageCircle } from "lucide-react";
+import {  AlertTriangle, Search, ChevronDown, MessageCircle, GraduationCap } from "lucide-react";
 import BundleCard from "@/components/BundleCard";
+import CheckerGrid, { type PublicChecker } from "@/components/CheckerGrid";
+import CheckerPurchaseModal from "@/components/CheckerPurchaseModal";
 import NologinbuyModal from "@/components/NologinbuyModal";
 import { toast, ToastContainer } from "react-toastify";
 import Loader from "@/app/dashboard/loading";
@@ -25,7 +27,9 @@ export default function StorefrontPage() {
   const [purchaseSuccess, setPurchaseSuccess] = useState<string | null>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [activeCarrier, setActiveCarrier] = useState<"mtn" | "telecel" | "airteltigo">("mtn");
+  const [activeCarrier, setActiveCarrier] = useState<"mtn" | "telecel" | "airteltigo" | "checkers">("mtn");
+  const [storeCheckers, setStoreCheckers] = useState<PublicChecker[]>([]);
+  const [selectedChecker, setSelectedChecker] = useState<PublicChecker | null>(null);
   const [showTracker, setShowTracker] = useState(false);
   const [trackingCode, setTrackingCode] = useState("");
   const [trackingResult, setTrackingResult] = useState<any[] | string | null>(null);
@@ -40,6 +44,7 @@ export default function StorefrontPage() {
           const data = await res.json();
           setStore(data.store);
           setDbBundles(data.bundles || []);
+          setStoreCheckers(data.checkers || []);
         } else {
           setNotFound(true);
         }
@@ -258,7 +263,7 @@ export default function StorefrontPage() {
       <header className="sticky top-0 z-50 flex h-14 w-full items-center justify-between bg-white px-4 border-b border-slate-100 shadow-sm sm:px-6 md:px-10 lg:px-16">
       
 
-      <div className="rounded-full bg-gradient-to-tr from-[#1e3a8a] to-[#2563eb] border border-blue-600/20 w-10 h-10 flex items-center justify-center text-white font-black text-base shadow-md select-none">
+      <div className="rounded-full bg-linear-to-tr from-[#1e3a8a] to-[#2563eb] border border-blue-600/20 w-10 h-10 flex items-center justify-center text-white font-black text-base shadow-md select-none">
         {store?.name ? store.name.charAt(0).toUpperCase() : "S"}
       </div>
 
@@ -275,10 +280,10 @@ export default function StorefrontPage() {
       </header>
 
       {/* Main Wrapper */}
-      <main className="mx-auto w-full max-w-[840px] px-4 pt-8 sm:px-6 md:pt-10">
+      <main className="mx-auto w-full max-w-210 px-4 pt-8 sm:px-6 md:pt-10">
         
         {/* Store Title Section */}
-        <div className="mb-6 space-y-1.5 text-left bg-gradient-to-r from-blue-50 to-indigo-50/30 p-6 rounded-3xl border border-slate-200/50">
+        <div className="mb-6 space-y-1.5 text-left bg-linear-to-r from-blue-50 to-indigo-50/30 p-6 rounded-3xl border border-slate-200/50">
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">
             {store.name}
           </h1>
@@ -361,7 +366,7 @@ export default function StorefrontPage() {
                         <p className="font-bold text-slate-200 border-b bg-[#1e3a8a] pb-1.5 mb-2">
                           Recent Orders Found ({trackingResult.length})
                         </p>
-                        <div className="divide-y divide-slate-700 max-h-[280px] overflow-y-auto pr-1 space-y-3">
+                        <div className="divide-y divide-slate-700 max-h-70 overflow-y-auto pr-1 space-y-3">
                           {trackingResult.map((order: any, idx: number) => (
                             <div key={order.transaction_id || idx} className="pt-2 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                               <div>
@@ -433,6 +438,20 @@ export default function StorefrontPage() {
           >
             AirtelTigo
           </button>
+
+          {/* Results checkers tab, only when the agent sells any */}
+          {storeCheckers.length > 0 && (
+            <button
+              onClick={() => setActiveCarrier("checkers")}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                activeCarrier === "checkers"
+                  ? "bg-emerald-700 text-white shadow-sm border border-emerald-800"
+                  : "bg-white border border-black text-black hover:bg-slate-50"
+              }`}
+            >
+              <GraduationCap size={14} /> Checkers
+            </button>
+          )}
         </div>
 
         {/* Pricing Subline */}
@@ -443,8 +462,12 @@ export default function StorefrontPage() {
         </div>
 
         {/* Bundles Grid */}
-        {getActiveBundles().length === 0 ? (
-          <div className="text-center py-16 text-slate-400 text-xs font-semibold bg-white rounded-[24px] border border-slate-100">
+        {activeCarrier === "checkers" ? (
+          <div className="mb-10">
+            <CheckerGrid checkers={storeCheckers} onBuy={setSelectedChecker} />
+          </div>
+        ) : getActiveBundles().length === 0 ? (
+          <div className="text-center py-16 text-slate-400 text-xs font-semibold bg-white rounded-3xl border border-slate-100">
             No active bundles available for {activeCarrier.toUpperCase()}.
           </div>
         ) : (
@@ -494,6 +517,14 @@ export default function StorefrontPage() {
         onConfirm={handleConfirmPurchase}
         error={purchaseError}
         success={purchaseSuccess}
+      />
+
+      <CheckerPurchaseModal
+        key={selectedChecker?._id ?? "none"}
+        mode="paystack"
+        agentId={store.agentId}
+        checker={selectedChecker}
+        onClose={() => setSelectedChecker(null)}
       />
     </div>
   );

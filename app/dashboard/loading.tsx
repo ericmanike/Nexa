@@ -11,7 +11,7 @@ const Loader = ({ compact = false }: { compact?: boolean }) => {
             : "loader min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 gap-4"
         }
       >
-        <div className={compact ? "loading-text text-slate-600!" : "loading-text"}>
+        <div className="loading-text">
           Hold On Tight!
         </div>
         <div className="loading-bar-background bg-[linear-gradient(0deg,#163269,#009dc5)]">
@@ -45,7 +45,7 @@ const StyledWrapper = styled.div`
   }
 
   .loading-text {
-    color: white;
+    color: #0f172a;
     font-size: 14pt;
     font-weight: 600;
     margin-left: 10px;

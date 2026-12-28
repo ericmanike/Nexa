@@ -4,6 +4,8 @@ import AgentStore from "@/models/AgentStore";
 import StoreBundle from "@/models/StoreBundle";
 import Bundle from "@/models/Bundle";
 import User from "@/models/User";
+import ResultChecker from "@/models/ResultChecker";
+import StoreChecker from "@/models/StoreChecker";
 
 export async function GET(
   req: Request,
@@ -66,7 +68,26 @@ export async function GET(
       // Only return packages the agent has kept active/visible
       .filter((b) => b.isActive);
 
+    // Results checkers at the agent's price (never below the site price)
+    const [checkers, storeCheckers] = await Promise.all([
+      ResultChecker.find({ isActive: true }).sort({ type: 1 }),
+      StoreChecker.find({ agent: agent._id }),
+    ]);
+    const checkerSettings = new Map(storeCheckers.map((sc) => [sc.checker.toString(), sc]));
+    const mergedCheckers = checkers
+      .filter((c) => checkerSettings.get(c._id.toString())?.isActive ?? true)
+      .map((c) => {
+        const setting = checkerSettings.get(c._id.toString());
+        return {
+          _id: c._id.toString(),
+          type: c.type,
+          name: c.name,
+          price: setting ? Math.max(setting.customPrice, c.price) : c.price,
+        };
+      });
+
     return NextResponse.json({
+      checkers: mergedCheckers,
       store: {
         name: store.storeName,
         description: store.description,

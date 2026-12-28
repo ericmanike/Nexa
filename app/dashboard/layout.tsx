@@ -69,7 +69,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         transactions: "Admin Transactions",
         notifications: "Manage Notifications",
         withdrawals: "Agent Withdrawals",
-        analytics: "Sales Analytics",
         checkers: "Results Checkers"
       };
       return adminLabels[segments[2]] || segments[2];
@@ -114,9 +113,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       />
 
       {/* 2. Scrollable right panel wrapper */}
-      <div className="flex-grow flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="grow flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Sticky Header Bar (Fixed at top) */}
-        <header className="sticky top-0 z-20 h-[76px] px-4 sm:px-6 bg-white border-b border-slate-100 flex items-center justify-between shadow-sm shrink-0">
+        <header className="sticky top-0 z-20 h-19 px-4 sm:px-6 bg-white border-b border-slate-100 flex items-center justify-between shadow-sm shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -214,7 +213,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   </span>
                 </div>
                 <div className="hidden md:block text-left min-w-0 pr-1 select-none">
-                  <h4 className="text-xs font-bold text-slate-900 truncate leading-tight capitalize max-w-[100px] flex items-center gap-1">
+                  <h4 className="text-xs font-bold text-slate-900 truncate leading-tight capitalize max-w-25 flex items-center gap-1">
                     {user.name.slice(0, 8) + "..."|| "User"}
                     <ChevronDown size={15} className={`text-slate-400 transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`} />
                   </h4>
@@ -268,7 +267,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Scrollable Children Body Container */}
-        <main className="flex-grow p-3 sm:p-6 md:p-8 overflow-y-auto scrollbar-thin space-y-6 bg-[#f8fafc]">
+        <main className="grow p-3 sm:p-6 md:p-8 overflow-y-auto scrollbar-thin space-y-6 bg-[#f8fafc]">
           {children}
         </main>
       </div>

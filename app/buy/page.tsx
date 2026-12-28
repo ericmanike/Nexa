@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ChevronLeft, AlertTriangle, Search, ChevronDown, User, RefreshCw, PackageOpen, GraduationCap } from "lucide-react";
 import BundleCard from "@/components/BundleCard";
-import CheckerGrid from "@/components/CheckerGrid";
+import CheckerGrid, { type PublicChecker } from "@/components/CheckerGrid";
+import CheckerPurchaseModal from "@/components/CheckerPurchaseModal";
 import { toast, ToastContainer } from "react-toastify";
 import { useRouter } from "next/navigation";
 import NologinbuyModal from "@/components/NologinbuyModal";
@@ -45,6 +46,7 @@ export default function BuyPage() {
   const [trackingResult, setTrackingResult] = useState<any[] | string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [dbBundles, setDbBundles] = useState<any[]>([]);
+  const [selectedChecker, setSelectedChecker] = useState<PublicChecker | null>(null);
   const [bundlesLoading, setBundlesLoading] = useState(true);
   const [bundlesError, setBundlesError] = useState(false);
 
@@ -254,6 +256,12 @@ export default function BuyPage() {
   return (
     <div className="min-h-screen w-full bg-[#f8fafc] text-slate-800 font-sans antialiased pb-20">
       <ToastContainer />
+      <CheckerPurchaseModal
+        key={selectedChecker?._id ?? "none"}
+        mode="paystack"
+        checker={selectedChecker}
+        onClose={() => setSelectedChecker(null)}
+      />
       
       {/* 1. Global Brand Header */}
       <header className="sticky top-0 z-50 flex h-14 w-full items-center justify-between bg-white px-4 border-b border-slate-100 shadow-sm sm:px-6 md:px-10 lg:px-16">
@@ -470,7 +478,7 @@ export default function BuyPage() {
         {/* 7. Grid of Pricing Cards */}
         {activeCarrier === "results" ? (
           <div className="mb-10">
-            <CheckerGrid />
+            <CheckerGrid onBuy={setSelectedChecker} />
           </div>
         ) : bundlesLoading ? (
           <div

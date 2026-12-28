@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useDashboard } from "../../DashboardContext";
-import { ArrowLeft, Save, Loader2, DollarSign, Percent, Wifi, Layers } from "lucide-react";
+import { ArrowLeft, Save, Loader2, DollarSign, Percent, Wifi, Layers, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
@@ -17,6 +17,20 @@ interface BundleItem {
   isActive: boolean;
 }
 
+interface CheckerItem {
+  id: string;
+  type: string;
+  name: string;
+  basePrice: number;
+  customPrice: number;
+  isActive: boolean;
+}
+
+type Tab = "MTN" | "Telecel" | "AirtelTigo" | "Checkers";
+
+// Checker inputs share inputValues with bundles, so prefix their keys
+const checkerKey = (id: string) => `chk:${id}`;
+
 export default function StorePricesPage() {
   const { data } = useDashboard();
   const router = useRouter();
@@ -25,7 +39,8 @@ export default function StorePricesPage() {
   const [inputValues, setInputValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeNetwork, setActiveNetwork] = useState<"MTN" | "Telecel" | "AirtelTigo">("MTN");
+  const [checkers, setCheckers] = useState<CheckerItem[]>([]);
+  const [activeNetwork, setActiveNetwork] = useState<Tab>("MTN");
 
   useEffect(() => {
     const fetchPrices = async () => {
@@ -41,6 +56,10 @@ export default function StorePricesPage() {
           (payload.bundles || []).forEach((b: BundleItem) => {
             initialInputs[b.id] = b.customPrice.toFixed(2);
           });
+          (payload.checkers || []).forEach((c: CheckerItem) => {
+            initialInputs[checkerKey(c.id)] = c.customPrice.toFixed(2);
+          });
+          setCheckers(payload.checkers || []);
           setInputValues(initialInputs);
         } else {
           toast.error("Failed to load storefront bundle prices.");
@@ -71,6 +90,12 @@ export default function StorePricesPage() {
   const handleActiveToggle = (id: string) => {
     setBundles((prev) =>
       prev.map((b) => (b.id === id ? { ...b, isActive: !b.isActive } : b))
+    );
+  };
+
+  const handleCheckerToggle = (id: string) => {
+    setCheckers((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c))
     );
   };
 
@@ -105,6 +130,24 @@ export default function StorePricesPage() {
       });
     }
 
+    const checkerPrices = [];
+    for (const c of checkers) {
+      const customPrice = parseFloat(inputValues[checkerKey(c.id)] ?? "");
+      if (isNaN(customPrice) || customPrice <= 0) {
+        setActiveNetwork("Checkers");
+        toast.error(`Please enter a valid price for the ${c.type} checker`);
+        return;
+      }
+      if (customPrice < c.basePrice) {
+        setActiveNetwork("Checkers");
+        toast.error(
+          `Price for the ${c.type} checker cannot be lower than the cost price of GH₵ ${c.basePrice.toFixed(2)}.`
+        );
+        return;
+      }
+      checkerPrices.push({ checkerId: c.id, customPrice, isActive: c.isActive });
+    }
+
     setSaving(true);
     try {
       const res = await fetch("/api/agent/prices", {
@@ -112,7 +155,7 @@ export default function StorePricesPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ prices: updatedPrices }),
+        body: JSON.stringify({ prices: updatedPrices, checkerPrices }),
       });
 
       const resData = await res.json();
@@ -130,8 +173,27 @@ export default function StorePricesPage() {
     }
   };
 
-  // Filter bundles for the current active network
-  const filteredBundles = bundles.filter((b) => b.network === activeNetwork);
+  // Rows for the active tab: bundles of one network, or the results checkers
+  const isCheckerTab = activeNetwork === "Checkers";
+  const rows = isCheckerTab
+    ? checkers.map((c) => ({
+        key: checkerKey(c.id),
+        title: c.name,
+        subtitle: `${c.type} Voucher`,
+        basePrice: c.basePrice,
+        isActive: c.isActive,
+        onToggle: () => handleCheckerToggle(c.id),
+      }))
+    : bundles
+        .filter((b) => b.network === activeNetwork)
+        .map((b) => ({
+          key: b.id,
+          title: `${b.network} ${b.name}`,
+          subtitle: "Standard Package",
+          basePrice: b.basePrice,
+          isActive: b.isActive,
+          onToggle: () => handleActiveToggle(b.id),
+        }));
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in duration-300">
@@ -176,7 +238,7 @@ export default function StorePricesPage() {
 
         {/* Network Selector Tabs */}
         <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-100 gap-1">
-          {(["MTN", "Telecel", "AirtelTigo"] as const).map((network) => (
+          {(["MTN", "Telecel", "AirtelTigo", "Checkers"] as const).map((network) => (
             <button
               key={network}
               onClick={() => setActiveNetwork(network)}
@@ -195,14 +257,14 @@ export default function StorePricesPage() {
           <div className="flex items-center justify-center py-20">
             <Loader2 className="animate-spin h-8 w-8 text-slate-400" />
           </div>
-        ) : filteredBundles.length === 0 ? (
+        ) : rows.length === 0 ? (
           <div className="text-center py-16 text-slate-400 text-xs font-semibold">
-            No packages available for {activeNetwork}.
+            {isCheckerTab ? "No results checkers available yet." : `No packages available for ${activeNetwork}.`}
           </div>
         ) : (
           <div className="space-y-4">
             <div className="hidden sm:grid grid-cols-12 gap-4 px-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">
-              <div className="col-span-4">Bundle / Size</div>
+              <div className="col-span-4">{isCheckerTab ? "Checker" : "Bundle / Size"}</div>
               <div className="col-span-2 text-right">Cost Price</div>
               <div className="col-span-3 text-center">Retail Custom Price</div>
               <div className="col-span-2 text-right">Profit Margin</div>
@@ -210,28 +272,28 @@ export default function StorePricesPage() {
             </div>
 
             <div className="divide-y divide-slate-100">
-              {filteredBundles.map((b) => {
-                const rawVal = inputValues[b.id] || "";
+              {rows.map((b) => {
+                const rawVal = inputValues[b.key] || "";
                 const floatVal = parseFloat(rawVal) || 0;
                 const margin = floatVal - b.basePrice;
                 const isUnderCost = floatVal > 0 && floatVal < b.basePrice;
 
                 return (
                   <div
-                    key={b.id}
+                    key={b.key}
                     className="grid grid-cols-1 sm:grid-cols-12 items-center gap-4 py-4 px-2 hover:bg-slate-50/50 rounded-xl transition-all duration-200"
                   >
                     {/* Bundle details */}
                     <div className="col-span-12 sm:col-span-4 flex items-center gap-3">
                       <div className="h-8 w-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
-                        <Wifi size={14} />
+                        {isCheckerTab ? <GraduationCap size={14} /> : <Wifi size={14} />}
                       </div>
                       <div>
                         <h4 className="font-extrabold text-slate-900 text-xs">
-                          {b.network} {b.name}
+                          {b.title}
                         </h4>
                         <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
-                          Standard Package
+                          {b.subtitle}
                         </p>
                       </div>
                     </div>
@@ -248,14 +310,14 @@ export default function StorePricesPage() {
 
                     {/* Custom Input */}
                     <div className="col-span-12 sm:col-span-3 flex justify-center">
-                      <div className="relative w-full max-w-[150px]">
+                      <div className="relative w-full max-w-37.5">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">
                           GH₵
                         </span>
                         <input
                           type="text"
                           value={rawVal}
-                          onChange={(e) => handlePriceInputChange(b.id, e.target.value)}
+                          onChange={(e) => handlePriceInputChange(b.key, e.target.value)}
                           placeholder={b.basePrice.toFixed(2)}
                           className={`w-full bg-slate-50 border rounded-xl py-2 pl-8 pr-3 text-right text-xs font-black text-slate-800 outline-none transition-all ${
                             isUnderCost
@@ -295,10 +357,10 @@ export default function StorePricesPage() {
                         <input
                           type="checkbox"
                           checked={b.isActive}
-                          onChange={() => handleActiveToggle(b.id)}
+                          onChange={b.onToggle}
                           className="sr-only peer"
                         />
-                        <div className="w-8 h-4.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2.5px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-500"></div>
+                        <div className="w-8 h-4.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2.5px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-500"></div>
                       </label>
                     </div>
                   </div>

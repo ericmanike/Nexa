@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import { useDashboard } from "../DashboardContext";
 import { GraduationCap } from "lucide-react";
 import BundleCard from "@/components/BundleCard";
-import CheckerGrid from "@/components/CheckerGrid";
+import CheckerGrid, { type PublicChecker } from "@/components/CheckerGrid";
+import CheckerPurchaseModal from "@/components/CheckerPurchaseModal";
 import PurchaseBundleModal from "@/components/PurchaseBundleModal";
 import Loader from "../loading";
 import { toast } from "react-toastify";
@@ -15,6 +16,7 @@ export default function PackagesPage() {
   const [buyPhoneNumber, setBuyPhoneNumber] = useState("");
   const [buyNetwork, setBuyNetwork] = useState<"MTN" | "AirtelTigo" | "Telecel">("MTN");
   const [showCheckers, setShowCheckers] = useState(false);
+  const [selectedChecker, setSelectedChecker] = useState<PublicChecker | null>(null);
   const [buyBundle, setBuyBundle] = useState<any | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [purchaseSuccess, setPurchaseSuccess] = useState<string | null>(null);
@@ -266,7 +268,10 @@ if(buyNetwork.toLocaleLowerCase() == "mtn"){
 
           {/* 2. Choose Bundle (or results checkers) */}
           {showCheckers ? (
-            <CheckerGrid className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-4" />
+            <CheckerGrid
+              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-4"
+              onBuy={setSelectedChecker}
+            />
           ) : (
           <div className="space-y-2">
         
@@ -289,6 +294,22 @@ if(buyNetwork.toLocaleLowerCase() == "mtn"){
           )}
         </div>
       </div>
+
+      <CheckerPurchaseModal
+        key={selectedChecker?._id ?? "none"}
+        mode="wallet"
+        checker={selectedChecker}
+        onClose={() => setSelectedChecker(null)}
+        walletBalance={data?.user.walletBalance || 0}
+        onWalletChange={(walletBalance, transaction) => {
+          if (!data || !setData) return;
+          setData({
+            ...data,
+            user: { ...data.user, walletBalance },
+            transactions: transaction ? [transaction as (typeof data.transactions)[number], ...data.transactions] : data.transactions,
+          });
+        }}
+      />
 
       <PurchaseBundleModal
         isOpen={isConfirmOpen}

@@ -15,16 +15,28 @@ interface CheckerGridProps {
   /** Called when a buyer taps Buy. Leave out to show the cards as "Coming soon". */
   onBuy?: (checker: PublicChecker) => void;
   className?: string;
+  /** Show these instead of fetching (e.g. an agent store's own prices). */
+  checkers?: PublicChecker[];
 }
 
 /** Fetches active results checkers from /api/checkers and shows them as cards. */
-export default function CheckerGrid({ onBuy, className = "grid grid-cols-2 md:grid-cols-3 gap-3" }: CheckerGridProps) {
-  const [checkers, setCheckers] = React.useState<PublicChecker[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState(false);
+export default function CheckerGrid({
+  onBuy,
+  className = "grid grid-cols-2 md:grid-cols-3 gap-3",
+  checkers: providedCheckers,
+}: CheckerGridProps) {
+  const [fetchedCheckers, setCheckers] = React.useState<PublicChecker[]>([]);
+  const [fetchLoading, setLoading] = React.useState(true);
+  const [fetchError, setError] = React.useState(false);
   const [reloadKey, setReloadKey] = React.useState(0);
 
+  const isProvided = providedCheckers !== undefined;
+  const checkers = providedCheckers ?? fetchedCheckers;
+  const loading = !isProvided && fetchLoading;
+  const error = !isProvided && fetchError;
+
   React.useEffect(() => {
+    if (isProvided) return;
     let cancelled = false;
     fetch("/api/checkers")
       .then((res) => {
@@ -41,7 +53,7 @@ export default function CheckerGrid({ onBuy, className = "grid grid-cols-2 md:gr
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, isProvided]);
 
   const retry = () => {
     setLoading(true);

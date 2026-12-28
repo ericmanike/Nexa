@@ -5,6 +5,9 @@ import dbConnect from "@/lib/mongoose";
 import User from "@/models/User";
 import Bundle from "@/models/Bundle";
 import StoreBundle from "@/models/StoreBundle";
+import ResultChecker from "@/models/ResultChecker";
+import StoreChecker from "@/models/StoreChecker";
+import mongoose from "mongoose";
 
 export async function GET() {
   try {
@@ -56,7 +59,26 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ bundles: mergedBundles });
+    // Results checkers: site price is the agent's cost, merged with the agent's store price
+    const [checkers, storeCheckers] = await Promise.all([
+      ResultChecker.find({ isActive: true }).sort({ type: 1 }),
+      StoreChecker.find({ agent: user._id }),
+    ]);
+    const checkerSettings = new Map(storeCheckers.map((sc) => [sc.checker.toString(), sc]));
+    const mergedCheckers = checkers.map((c) => {
+      const setting = checkerSettings.get(c._id.toString());
+      return {
+        id: c._id,
+        type: c.type,
+        name: c.name,
+        basePrice: c.price,
+        // Never show a saved price below today's cost
+        customPrice: setting ? Math.max(setting.customPrice, c.price) : c.price,
+        isActive: setting ? setting.isActive : true,
+      };
+    });
+
+    return NextResponse.json({ bundles: mergedBundles, checkers: mergedCheckers });
   } catch (error: any) {
     console.error("Error fetching agent storefront prices:", error);
     return NextResponse.json(
@@ -85,13 +107,42 @@ export async function POST(req: Request) {
     }
 
 
-    const { prices } = await req.json();
+    const { prices, checkerPrices = [] } = await req.json();
 
-    if (!prices || !Array.isArray(prices)) {
+    if (!prices || !Array.isArray(prices) || !Array.isArray(checkerPrices)) {
       return NextResponse.json(
         { error: "Invalid payload format. Expected pricing array." },
         { status: 400 }
       );
+    }
+
+    // Validate every checker price before saving anything
+    const checkerUpdates: { checkerId: string; basePrice: number; customPrice: number; isActive: boolean }[] = [];
+    for (const item of checkerPrices) {
+      const { checkerId, customPrice, isActive } = item ?? {};
+      if (!checkerId || !mongoose.isValidObjectId(checkerId)) {
+        return NextResponse.json({ error: "Invalid checker ID." }, { status: 400 });
+      }
+      const checker = await ResultChecker.findById(checkerId);
+      if (!checker) {
+        return NextResponse.json({ error: "Checker not found." }, { status: 404 });
+      }
+      const numericPrice = Number(customPrice);
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+        return NextResponse.json({ error: `Invalid price for ${checker.type} checker.` }, { status: 400 });
+      }
+      if (numericPrice < checker.price) {
+        return NextResponse.json(
+          { error: `Price for ${checker.type} checker cannot be lower than the base price of GH₵ ${checker.price}.` },
+          { status: 400 }
+        );
+      }
+      checkerUpdates.push({
+        checkerId,
+        basePrice: checker.price,
+        customPrice: Math.round(numericPrice * 100) / 100,
+        isActive: isActive !== undefined ? Boolean(isActive) : true,
+      });
     }
 
     // Process and save custom pricing configurations
@@ -140,6 +191,14 @@ export async function POST(req: Request) {
           isActive: isActive !== undefined ? isActive : true,
         },
         { upsert: true, returnDocument: 'after' }
+      );
+    }
+
+    for (const c of checkerUpdates) {
+      await StoreChecker.findOneAndUpdate(
+        { agent: user._id, checker: c.checkerId },
+        { basePrice: c.basePrice, customPrice: c.customPrice, isActive: c.isActive },
+        { upsert: true }
       );
     }
 

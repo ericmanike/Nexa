@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Edit, GraduationCap, X } from "lucide-react";
+import { Plus, Trash2, Edit, GraduationCap, X, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "react-toastify";
 import Loader from "../../loading";
+import AdminCheckerOrders from "@/components/AdminCheckerOrders";
 
 const CHECKER_TYPES = ["WASSCE", "BECE"] as const;
 type CheckerType = (typeof CHECKER_TYPES)[number];
@@ -17,6 +18,21 @@ interface Checker {
   price: number;
   isActive: boolean;
 }
+
+interface ProviderProduct {
+  id: string;
+  code: string;
+  name: string;
+  price: number;
+  in_stock: boolean;
+  stock_level: "ok" | "low" | "out";
+}
+
+const STOCK_STYLES: Record<ProviderProduct["stock_level"], string> = {
+  ok: "bg-green-100 text-green-700",
+  low: "bg-amber-100 text-amber-700",
+  out: "bg-red-100 text-red-700",
+};
 
 interface CheckerForm {
   type: CheckerType;
@@ -44,6 +60,11 @@ export default function AdminCheckersPage() {
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
+  const [provider, setProvider] = useState<{ enabled: boolean; products: ProviderProduct[] } | null>(null);
+  const [providerLoading, setProviderLoading] = useState(true);
+  const [providerError, setProviderError] = useState<string | null>(null);
+  const [providerReloadKey, setProviderReloadKey] = useState(0);
+
   useEffect(() => {
     fetch("/api/admin/checkers")
       .then(async (res) => {
@@ -55,11 +76,39 @@ export default function AdminCheckersPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Live products from AgentPortal (what we buy from)
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/checkers/provider")
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await errorMessage(res, "Failed to load AgentPortal products"));
+        return res.json();
+      })
+      .then((data: { enabled: boolean; products: ProviderProduct[] }) => {
+        if (cancelled) return;
+        setProvider(data);
+        setProviderError(null);
+      })
+      .catch((e) => !cancelled && setProviderError(e.message))
+      .finally(() => !cancelled && setProviderLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [providerReloadKey]);
+
+  const refreshProvider = () => {
+    setProviderLoading(true);
+    setProviderReloadKey((k) => k + 1);
+  };
+
+  const productType = (p: ProviderProduct) =>
+    CHECKER_TYPES.find((t) => t.toLowerCase() === p.code.toLowerCase());
+
   // Each type can only be added once
   const availableTypes = CHECKER_TYPES.filter((t) => !checkers.some((c) => c.type === t));
 
-  const openAddModal = () => {
-    const type = availableTypes[0];
+  const openAddModal = (preferred?: CheckerType) => {
+    const type = preferred && availableTypes.includes(preferred) ? preferred : availableTypes[0];
     if (!type) return;
     setEditing(null);
     setForm({ type, name: `${type} Results Checker`, price: "", isActive: true });
@@ -259,7 +308,7 @@ export default function AdminCheckersPage() {
           <p className="text-sm text-zinc-500 mt-0.5">Add WASSCE and BECE checkers and set their prices</p>
         </div>
         <button
-          onClick={openAddModal}
+          onClick={() => openAddModal()}
           disabled={availableTypes.length === 0 || !!loadError}
           title={availableTypes.length === 0 ? "All checker types have been added" : undefined}
           className="flex items-center justify-center gap-2 bg-slate-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-700 transition-all shadow-md shadow-slate-600/20 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-slate-600"
@@ -346,6 +395,130 @@ export default function AdminCheckersPage() {
           </table>
         </div>
       </Card>
+
+      {/* AgentPortal products */}
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 pt-2">
+        <div>
+          <h2 className="text-lg font-bold text-zinc-900 flex items-center gap-2">
+            AgentPortal Checkers 
+            {provider && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                  provider.enabled ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                }`}
+              >
+                {provider.enabled ? "Enabled" : "Disabled"}
+              </span>
+            )}
+          </h2>
+         
+        </div>
+        <button
+          type="button"
+          onClick={refreshProvider}
+          disabled={providerLoading}
+          className="flex items-center justify-center gap-2 border border-zinc-300 text-zinc-700 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-zinc-50 transition-all w-full sm:w-auto disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={providerLoading ? "animate-spin" : ""} /> Refresh
+        </button>
+      </div>
+
+      {providerError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{providerError}</div>
+      )}
+
+      <Card className="border-zinc-200 bg-white overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-slate-50 text-slate-800 whitespace-nowrap">
+              <tr>
+                <th className="px-6 py-4 font-medium border-b">Code</th>
+                <th className="px-6 py-4 font-medium border-b">Product</th>
+                <th className="px-6 py-4 font-medium border-b">Cost (GHS)</th>
+                <th className="px-6 py-4 font-medium border-b">Your Price</th>
+                <th className="px-6 py-4 font-medium border-b">Margin</th>
+                <th className="px-6 py-4 font-medium border-b">Stock</th>
+                <th className="px-6 py-4 font-medium border-b text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100 whitespace-nowrap">
+              {providerLoading && !provider
+                ? Array.from({ length: 2 }).map((_, i) => (
+                    <tr key={i}>
+                      <td colSpan={7} className="px-6 py-4">
+                        <div className="h-5 rounded bg-zinc-100 animate-pulse" />
+                      </td>
+                    </tr>
+                  ))
+                : provider?.products.map((p) => {
+                    const type = productType(p);
+                    const ours = type ? checkers.find((c) => c.type === type) : undefined;
+                    const margin = ours ? ours.price - p.price : null;
+                    return (
+                      <tr key={p.id} className="hover:bg-zinc-50 transition-colors">
+                        <td className="px-6 py-4">
+                          <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 text-xs font-bold uppercase">
+                            {p.code}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-zinc-900 font-medium">{p.name}</td>
+                        <td className="px-6 py-4 text-zinc-600 tabular-nums">{formatCurrency(p.price)}</td>
+                        <td className="px-6 py-4 text-zinc-600 tabular-nums">
+                          {ours ? formatCurrency(ours.price) : <span className="text-zinc-400">—</span>}
+                        </td>
+                        <td className="px-6 py-4 tabular-nums font-medium">
+                          {margin === null ? (
+                            <span className="text-zinc-400">—</span>
+                          ) : (
+                            <span className={margin < 0 ? "text-red-600" : margin === 0 ? "text-amber-600" : "text-green-600"}>
+                              {margin > 0 ? "+" : ""}
+                              {formatCurrency(margin)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${STOCK_STYLES[p.stock_level] ?? STOCK_STYLES.out}`}>
+                            {p.in_stock ? p.stock_level : "out"}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          {!type ? (
+                            <span className="text-xs text-zinc-400">Not supported</span>
+                          ) : ours ? (
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(ours)}
+                              className="text-xs font-medium text-slate-600 hover:text-slate-900"
+                            >
+                              Edit price
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openAddModal(type)}
+                              disabled={!!loadError}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 disabled:opacity-50"
+                            >
+                              <Plus size={14} /> Add to site
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              {!providerLoading && provider && provider.products.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-6 py-10 text-center text-zinc-500">
+                    AgentPortal returned no checker products
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <AdminCheckerOrders />
     </div>
   );
 }

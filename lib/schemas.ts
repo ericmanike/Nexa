@@ -21,6 +21,13 @@ export const buyDataSchema = z.object({
   phoneNumber: phoneNumberSchema,
 });
 
+// Results checker purchase (wallet)
+export const buyCheckerSchema = z.object({
+  checkerId: objectIdSchema,
+  quantity: z.number().int().min(1, "Quantity must be at least 1").max(20, "You can buy at most 20 at a time"),
+  phoneNumber: phoneNumberSchema,
+});
+
 // 2. buyDataNoAccount route schema
 export const buyDataNoAccountSchema = z.object({
   network: z.string().trim().min(1, "Network is required"),

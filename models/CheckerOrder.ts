@@ -22,8 +22,9 @@ export interface ICheckerOrder extends Document {
     checkerName: string;
     price: number;                      // Total paid in GHS
     quantity: number;
+    agentProfit?: number;               // Agent store sales: profit to credit (agent price − site price) × qty
 
-    phoneNumber: string;                // Buyer's phone, also used for SMS delivery
+    phoneNumber: string;               // Buyer's phone, also used for SMS delivery
     email?: string;
 
     transaction_id: string;             // Our internal order reference
@@ -60,6 +61,7 @@ const CheckerOrderSchema = new Schema<ICheckerOrder>(
         checkerName: { type: String, required: true },
         price: { type: Number, required: true, min: 0 },
         quantity: { type: Number, default: 1, min: 1 },
+        agentProfit: { type: Number, min: 0 },
 
         phoneNumber: { type: String, required: true },
         email: { type: String },
@@ -84,6 +86,7 @@ const CheckerOrderSchema = new Schema<ICheckerOrder>(
 );
 
 CheckerOrderSchema.index({ user: 1, createdAt: -1 });
+CheckerOrderSchema.index({ agent: 1, createdAt: -1 });
 CheckerOrderSchema.index({ phoneNumber: 1, createdAt: -1 });
 CheckerOrderSchema.index({ status: 1, createdAt: -1 });
 CheckerOrderSchema.index({ apiReference: 1 }, { sparse: true });

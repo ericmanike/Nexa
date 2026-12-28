@@ -8,6 +8,10 @@ import AgentStore from "@/models/AgentStore";
 import Bundle from "@/models/Bundle";
 import Transaction from "@/models/Transaction";
 import SystemLog from "@/models/SystemLog";
+import ResultChecker from "@/models/ResultChecker";
+import CheckerOrder from "@/models/CheckerOrder";
+import StoreChecker from "@/models/StoreChecker";
+import { fulfilCheckerOrder } from "@/lib/checkerService";
 import { handleAgentPortal, handleDataBundlesHub, handleTopily} from "@/components/providers/apiProviders";
 import crypto from "crypto";
 import mongoose from "mongoose";
@@ -177,6 +181,152 @@ export async function POST(request: Request) {
       });
 
       return NextResponse.json({ message: "Standard order created successfully", orderId: order._id }, { status: 201 });
+
+    } else if (purchaseType === "checker") {
+      const { checkerId, phoneNumber, userId } = metadata;
+      const quantity = parseInt(String(metadata.quantity), 10);
+
+      if (!checkerId || !phoneNumber || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+        throw new Error("Missing or invalid checker metadata fields: checkerId, quantity, phoneNumber");
+      }
+
+      const existingCheckerOrder = await CheckerOrder.findOne({ payment_id: reference });
+      if (existingCheckerOrder) {
+        return NextResponse.json({ message: "Checker order already exists for this reference" }, { status: 200 });
+      }
+
+      // Look up the price server-side; never trust the amount sent from the browser
+      const checker = await ResultChecker.findById(checkerId);
+      if (!checker) {
+        throw new Error(`Results checker not found: ${checkerId}`);
+      }
+
+      const expectedPrice = Math.round(checker.price * quantity * 100) / 100;
+      if (paidAmount < expectedPrice) {
+        await SystemLog.create({
+          level: "error",
+          category: "webhook",
+          message: `Paystack Webhook: Invalid checker amount for reference ${reference}. Paid ${paidAmount}, expected ${expectedPrice}`,
+          meta: { reference, paidAmount, expectedPrice, checkerId, quantity },
+        });
+        return NextResponse.json({ message: "Invalid amount" }, { status: 400 });
+      }
+
+      const order = await CheckerOrder.create({
+        ...(userId ? { user: userId as mongoose.Types.ObjectId } : {}),
+        checker: checker._id,
+        checkerType: checker.type,
+        checkerName: checker.name,
+        price: paidAmount,
+        quantity,
+        phoneNumber,
+        transaction_id: reference,
+        payment_id: reference,
+        status: "pending",
+      });
+
+      if (userId) {
+        await Transaction.create({
+          user: userId as mongoose.Types.ObjectId,
+          transactionType: "debit",
+          type: "purchase",
+          amount: paidAmount,
+          reference: reference,
+          description: `Purchase of ${quantity} × ${checker.type} results checker via Paystack (Webhook)`,
+          status: "success",
+        });
+      }
+
+      const result = await fulfilCheckerOrder(order);
+
+      await SystemLog.create({
+        level: result.outcome === "delivered" ? "info" : "error",
+        category: "webhook",
+        message:
+          result.outcome === "delivered"
+            ? `Paystack Webhook: Delivered checker order ${order._id}`
+            : `Paystack Webhook: Checker order ${order._id} NOT delivered (${result.outcome}): ${result.reason}. Customer paid GH₵${paidAmount} — refund or resend manually.`,
+        meta: { orderId: order._id, reference, outcome: result.outcome },
+      });
+
+      return NextResponse.json({ message: "Checker order processed", orderId: order._id, outcome: result.outcome }, { status: 201 });
+
+    } else if (purchaseType === "agent_store_checker") {
+      const { checkerId, agentId, phoneNumber } = metadata;
+      const quantity = parseInt(String(metadata.quantity), 10);
+
+      if (
+        !checkerId || !mongoose.isValidObjectId(checkerId) ||
+        !agentId || !mongoose.isValidObjectId(agentId) ||
+        !phoneNumber || !Number.isInteger(quantity) || quantity < 1 || quantity > 20
+      ) {
+        throw new Error("Missing or invalid agent_store_checker metadata fields: checkerId, agentId, quantity, phoneNumber");
+      }
+
+      const existingCheckerOrder = await CheckerOrder.findOne({ payment_id: reference });
+      if (existingCheckerOrder) {
+        return NextResponse.json({ message: "Checker order already exists for this reference" }, { status: 200 });
+      }
+
+      const [checker, agent, storeChecker] = await Promise.all([
+        ResultChecker.findById(checkerId),
+        User.findById(agentId),
+        StoreChecker.findOne({ checker: checkerId, agent: agentId }),
+      ]);
+      if (!checker) throw new Error(`Results checker not found: ${checkerId}`);
+      if (!agent) throw new Error(`Agent not found: ${agentId}`);
+
+      // Agent's price from the database, never below today's site price
+      const costPrice = checker.price;
+      const unitPrice = storeChecker ? Math.max(storeChecker.customPrice, costPrice) : costPrice;
+      const salePrice = Math.round(unitPrice * quantity * 100) / 100;
+      const profit = Math.round((unitPrice - costPrice) * quantity * 100) / 100;
+
+      if (paidAmount < salePrice) {
+        await SystemLog.create({
+          level: "error",
+          category: "webhook",
+          message: `Paystack Webhook: Invalid store checker amount for reference ${reference}. Paid ${paidAmount}, expected ${salePrice}`,
+          meta: { reference, paidAmount, expectedPrice: salePrice, checkerId, agentId, quantity },
+        });
+        return NextResponse.json({ message: "Invalid amount" }, { status: 400 });
+      }
+
+      const order = await CheckerOrder.create({
+        agent: agent._id,
+        checker: checker._id,
+        checkerType: checker.type,
+        checkerName: checker.name,
+        price: salePrice,
+        quantity,
+        agentProfit: profit,
+        phoneNumber,
+        transaction_id: reference,
+        payment_id: reference,
+        status: "pending",
+      });
+
+      const result = await fulfilCheckerOrder(order);
+
+      // Credit the agent's profit only once the PINs are delivered
+      if (result.outcome === "delivered") {
+        await AgentStore.findOneAndUpdate(
+          { user: agent._id },
+          { $inc: { totalProfit: profit, totalSalesCount: 1 } }
+        );
+      }
+
+      await SystemLog.create({
+        level: result.outcome === "delivered" ? "info" : "error",
+        category: "webhook",
+        message:
+          result.outcome === "delivered"
+            ? `Paystack Webhook: Delivered store checker order ${order._id} (agent profit GH₵${profit})`
+            : `Paystack Webhook: Store checker order ${order._id} NOT delivered (${result.outcome}): ${result.reason}. Customer paid GH₵${paidAmount}; agent profit GH₵${profit} not credited — refund or resend manually.`,
+        meta: { orderId: order._id, reference, agentId, profit, outcome: result.outcome },
+      });
+
+      return NextResponse.json({ message: "Store checker order processed", orderId: order._id, outcome: result.outcome }, { status: 201 });
 
     } else if (purchaseType === "agent_store") {
       const { bundleId, agentId, phoneNumber } = metadata;
