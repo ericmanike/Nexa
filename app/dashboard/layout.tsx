@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/utils";
 import { signOut } from "next-auth/react";
 import Loader from "./loading";
 import { ToastContainer } from "react-toastify";
+import NotificationModal, { type DashboardNotification } from "@/components/NotificationModal";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { data, loading, error } = useDashboard();
@@ -20,6 +21,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [hasUnreadNotif, setHasUnreadNotif] = useState(false);
+  const [popupNotifs, setPopupNotifs] = useState<DashboardNotification[]>([]);
 
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -31,9 +33,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           
           if (data.length > 0) {
             const lastViewed = localStorage.getItem("last_viewed_notification_time");
-            const newestTime = new Date(data[0].createdAt).getTime();
-            if (!lastViewed || newestTime > new Date(lastViewed).getTime()) {
+            const lastViewedTime = lastViewed ? new Date(lastViewed).getTime() : 0;
+            // Pop up everything posted since the user last read their notifications
+            const unread = data.filter(
+              (n: DashboardNotification) => new Date(n.createdAt).getTime() > lastViewedTime
+            );
+            if (unread.length > 0) {
               setHasUnreadNotif(true);
+              setPopupNotifs(unread);
             }
           }
         }
@@ -44,12 +51,19 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     fetchNotifications();
   }, []);
 
+  const markNotificationsRead = React.useCallback(() => {
+    localStorage.setItem("last_viewed_notification_time", new Date().toISOString());
+    setHasUnreadNotif(false);
+  }, []);
+
+  const closePopup = React.useCallback(() => {
+    setPopupNotifs([]);
+    markNotificationsRead();
+  }, [markNotificationsRead]);
+
   const handleBellClick = () => {
     setNotifDropdownOpen(!notifDropdownOpen);
-    if (notifications.length > 0) {
-      localStorage.setItem("last_viewed_notification_time", new Date().toISOString());
-      setHasUnreadNotif(false);
-    }
+    if (notifications.length > 0) markNotificationsRead();
   };
 
   // Find human-readable label for the current route
@@ -105,6 +119,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen w-full bg-[#f8fafc] text-slate-800 font-sans flex overflow-hidden">
       <ToastContainer />
+      {popupNotifs.length > 0 && <NotificationModal notifications={popupNotifs} onClose={closePopup} />}
       {/* 1. Reusable Static Sidebar */}
       <Sidebar
         sidebarOpen={sidebarOpen}

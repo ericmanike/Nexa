@@ -116,6 +116,7 @@ export default function AdminUsersPage() {
     (user) =>
       (user.name?.toLowerCase() || "").includes(userSearchQuery.toLowerCase()) ||
       (user.email?.toLowerCase() || "").includes(userSearchQuery.toLowerCase()) ||
+      (user.phone || "").includes(userSearchQuery.trim()) ||
       (user.role?.toLowerCase() || "").includes(userSearchQuery.toLowerCase())
   );
 
@@ -179,6 +180,7 @@ export default function AdminUsersPage() {
               <tr>
                 <th className="px-6 py-4">Name</th>
                 <th className="px-6 py-4">Email</th>
+                <th className="px-6 py-4">Phone</th>
                 <th className="px-6 py-4">Role</th>
                 <th className="px-6 py-4">Wallet Balance</th>
                 <th className="px-6 py-4">Joined</th>
@@ -197,6 +199,7 @@ export default function AdminUsersPage() {
                     </div>
                   </td>
                   <td className="px-6 py-4 text-zinc-500">{user.email}</td>
+                  <td className="px-6 py-4 text-zinc-500 tabular-nums whitespace-nowrap">{user.phone || "—"}</td>
                   <td className="px-6 py-4">
                     <span className={`px-2 py-1 rounded text-xs font-medium uppercase
                       ${user.role === "admin" ? "bg-purple-100 text-purple-700 border border-purple-200" :
@@ -258,7 +261,7 @@ export default function AdminUsersPage() {
               ))}
               {filteredUsers.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-zinc-500">
+                  <td colSpan={7} className="px-6 py-12 text-center text-zinc-500">
                     <Users size={32} className="mx-auto mb-2 opacity-30 text-zinc-400" />
                     <p>No users found</p>
                   </td>
@@ -280,6 +283,7 @@ export default function AdminUsersPage() {
                   <div>
                     <p className="font-semibold text-zinc-900">{user.name}</p>
                     <p className="text-xs text-zinc-500">{user.email}</p>
+                    {user.phone && <p className="text-xs text-zinc-500 tabular-nums">{user.phone}</p>}
                   </div>
                 </div>
                 <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-tight
@@ -366,6 +370,7 @@ export default function AdminUsersPage() {
                 <p className="text-sm text-zinc-500 mb-1">User</p>
                 <p className="font-semibold text-zinc-900">{selectedUser.name}</p>
                 <p className="text-sm text-zinc-500">{selectedUser.email}</p>
+                {selectedUser.phone && <p className="text-sm text-zinc-500 tabular-nums">{selectedUser.phone}</p>}
                 <p className="text-sm text-zinc-600 mt-2">
                   Current Balance:{" "}
                   <span className="font-bold text-slate-600">{formatCurrency(selectedUser.walletBalance || 0)}</span>
