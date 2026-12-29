@@ -11,11 +11,11 @@ export default withAuth(
         const pathname = req.nextUrl.pathname;
         const domain = req.nextUrl.hostname;
         
-        console.log('hostname  ',domain)
+        // console.log('hostname  ',domain)
 
         const storeSlug = pathname.split("/");
 
-        console.log('store Slug  ',storeSlug)
+        // console.log('store Slug  ',storeSlug)
 
 
         // Handle nexadatagh.com (only allow /store and /lost, preventing infinite redirect loop)
