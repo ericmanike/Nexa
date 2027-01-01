@@ -294,6 +294,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   // Keep the chat for this browser tab, so it survives page changes.
   useEffect(() => {
@@ -311,7 +312,8 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
 
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
+    // On phones, don't pop the keyboard open until the customer taps the box.
+    if (!window.matchMedia("(max-width: 639px)").matches) inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -320,6 +322,38 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   }, [open, onClose]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Phones: the chat is full screen. Keep it sized to the part of the screen
+  // above the keyboard (iPhone Safari doesn't do this for fixed elements), and
+  // stop the page behind it from scrolling.
+  useEffect(() => {
+    const panel = panelRef.current;
+    const vv = window.visualViewport;
+    const mobile = window.matchMedia("(max-width: 639px)");
+    if (!open || !panel || !mobile.matches) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const fit = () => {
+      if (!vv) return;
+      panel.style.height = `${vv.height}px`;
+      panel.style.top = `${vv.offsetTop}px`;
+      panel.style.bottom = "auto";
+    };
+    fit();
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+      panel.style.height = "";
+      panel.style.top = "";
+      panel.style.bottom = "";
+    };
+  }, [open]);
 
   const setCardState = (index: number, cardId: string, state: CardState) =>
     setMessages((prev) =>
@@ -412,6 +446,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
 
   return (
     <div
+      ref={panelRef}
       role="dialog"
       aria-label="NexaBundles assistant"
       aria-hidden={!open}
@@ -527,7 +562,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
             rows={1}
             placeholder="Type your question…"
             aria-label="Your question"
-            className="max-h-28 flex-1 resize-none bg-transparent py-1 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            className="max-h-28 flex-1 resize-none bg-transparent py-1 text-base text-slate-900 sm:text-sm outline-none placeholder:text-slate-400"
           />
           {streaming ? (
             <button
