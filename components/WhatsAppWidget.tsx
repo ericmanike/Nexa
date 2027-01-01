@@ -37,11 +37,11 @@ export default function WhatsAppWidget() {
     return (
         <div 
             ref={widgetRef}
-            className="fixed bottom-6 right-6 z-50 flex flex-col items-end animate-in fade-in slide-in-from-bottom-5 duration-700"
+            className="fixed bottom-6 left-6 z-50 flex flex-col items-start animate-in fade-in slide-in-from-bottom-5 duration-700"
         >
             {/* Pop-up Dropdown Options */}
             {isOpen && (
-                <div className="mb-3 w-72 rounded-2xl bg-white p-4 shadow-2xl border border-zinc-100 animate-in fade-in zoom-in-95 duration-200 origin-bottom-right">
+                <div className="mb-3 w-72 rounded-2xl bg-white p-4 shadow-2xl border border-zinc-100 animate-in fade-in zoom-in-95 duration-200 origin-bottom-left">
                     <div className="flex items-center justify-between border-b border-zinc-100 pb-3 mb-3">
                         <div className="flex items-center gap-2">
                             <div className="h-2.5 w-2.5 rounded-full bg-[#25D366] animate-pulse"></div>

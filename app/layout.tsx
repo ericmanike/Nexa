@@ -3,6 +3,7 @@ import "./globals.css";
 import "react-toastify/dist/ReactToastify.css";
 import AuthProvider from "@/components/SessionProvider";
 import WhatsAppWidget from "@/components/WhatsAppWidget";
+import AssistantLauncher from "@/components/assistant/AssistantLauncher";
 // Import system-fallback styles to bypass Google Fonts download block in offline environments
 const geistSans = {
   variable: "font-sans",
@@ -83,6 +84,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col ">
         <AuthProvider>{children}</AuthProvider>
         <WhatsAppWidget />
+        <AssistantLauncher />
       </body>
     </html>
   );

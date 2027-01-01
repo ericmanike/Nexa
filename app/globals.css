@@ -10,6 +10,28 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* "Ask Yoder" chat button */
+  --animate-yoder-in: yoder-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-yoder-float: yoder-float 3s ease-in-out infinite;
+  --animate-yoder-wiggle: yoder-wiggle 4s ease-in-out infinite;
+
+  @keyframes yoder-in {
+    from { opacity: 0; transform: translateY(24px) scale(0.8); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes yoder-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  /* Still most of the time, a quick wiggle every 4 seconds. */
+  @keyframes yoder-wiggle {
+    0%, 80%, 100% { transform: rotate(0deg); }
+    84% { transform: rotate(-14deg); }
+    88% { transform: rotate(12deg); }
+    92% { transform: rotate(-8deg); }
+    96% { transform: rotate(4deg); }
+  }
 }
 
 @media (prefers-color-scheme: dark) {

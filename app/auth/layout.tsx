@@ -1,7 +1,10 @@
 import React from "react";
 import Link from "next/link";
-import { RadioTower, ArrowRight, HelpCircle } from "lucide-react";
+import { RadioTower, ArrowRight, CirclePlay } from "lucide-react";
 import type { Metadata } from "next";
+
+// How to sign up and sign in (YouTube Short).
+const TUTORIAL_VIDEO_URL = "https://www.youtube.com/shorts/DiVYi0syS6o";
 
 export const metadata: Metadata = {
   title: "Authentication",
@@ -60,13 +63,15 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
 
       {/* 4. Footer */}
       <div className="mt-6 flex flex-col items-center gap-2.5 text-center text-xs">
-        <Link
-          href="/help"
-          className="inline-flex items-center gap-1.5 font-medium text-slate-500 hover:text-slate-700 transition-colors"
+        <a
+          href={TUTORIAL_VIDEO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600 shadow-sm hover:border-red-200 hover:text-red-600 transition-colors group"
         >
-          <HelpCircle className="h-4 w-4 text-slate-400" strokeWidth={2} />
-          Need help? Watch how to log in
-        </Link>
+          <CirclePlay className="h-4 w-4 text-red-500 group-hover:scale-110 transition-transform" strokeWidth={2} />
+          Need help? Watch the tutorial video
+        </a>
         <span className="text-[11px] text-slate-400 font-medium">
           © {new Date().getFullYear()} Nexa Bundles GH
         </span>

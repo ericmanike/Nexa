@@ -43,6 +43,9 @@ const OrderSchema = new Schema<IOrder>(
     { timestamps: true }
 );
 
+// Fast order tracking by phone number (used by the assistant).
+OrderSchema.index({ phoneNumber: 1, createdAt: -1 });
+
 const Order: Model<IOrder> = mongoose.models.Order || mongoose.model<IOrder>('Order', OrderSchema);
 
 export default Order;

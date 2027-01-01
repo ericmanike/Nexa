@@ -41,3 +41,11 @@ export const afaRegisterRateLimit = new Ratelimit({
     analytics: true,
     prefix: "@upstash/ratelimit/afaTopUp",
 });
+
+// AI assistant chat: generous for real customers, stops runaway API bills.
+export const assistantRateLimit = new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(15, "10 m"),
+    analytics: true,
+    prefix: "@upstash/ratelimit/assistant",
+});
