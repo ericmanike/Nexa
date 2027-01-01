@@ -405,7 +405,7 @@ async function getStoreSummary(viewer: Viewer) {
     active: store.isActive,
     totalSales: store.totalSalesCount,
     profitBalance: cedis(store.totalProfit),
-    withdraw: "Minimum GH₵10.00 at /dashboard/withdraw",
+    withdraw: "Minimum GH₵50.00 at /dashboard/withdraw",
   };
 }
 

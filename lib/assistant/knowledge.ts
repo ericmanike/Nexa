@@ -45,7 +45,7 @@ const BUSINESS_FACTS = `
 - Agents get cheaper wholesale bundle prices and their own online store at /store/<their-store-name> that they can share with customers.
 - Agents set their own selling prices for bundles and checkers at /dashboard/store/prices. A price can't be lower than the site's base price. The difference is the agent's profit.
 - Agent sales and checker sales are listed on /dashboard/store. Profit is added to the agent's store balance when an order is delivered.
-- Withdraw profit to Mobile Money at /dashboard/withdraw. The minimum withdrawal is GH₵10.00. Requests are reviewed and paid by the NexaBundles team.
+- Withdraw profit to Mobile Money at /dashboard/withdraw. The minimum withdrawal is GH₵50.00. Requests are reviewed and paid by the NexaBundles team.
 
 # Referrals
 - Users have a personal referral link at /dashboard/referrals to invite friends and earn rewards when they register and buy data.

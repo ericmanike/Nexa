@@ -72,13 +72,13 @@ export default function WithdrawPage() {
             {formatCurrency(storeProfit)}
           </h4>
           <p className="text-[11px] text-slate-400 select-none font-semibold">
-            Minimum cashout threshold is GH₵ 10.00
+            Minimum cashout threshold is GH₵ 50.00
           </p>
         </div>
 
         <button
           onClick={() => setIsWithdrawOpen(true)}
-          disabled={(Number(storeProfit) || 0) < 10}
+          disabled={(Number(storeProfit) || 0) < 50}
           className="w-full py-4 bg-[#feb400] hover:bg-[#e6a200] text-slate-900 font-bold tracking-wider uppercase text-xs sm:text-sm rounded-2xl shadow-md transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer"
         >
           Withdraw Profits Now
